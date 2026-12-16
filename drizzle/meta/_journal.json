@@ -1,0 +1,83 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1784247942765,
+      "tag": "0000_faulty_whiplash",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1784258514346,
+      "tag": "0001_pink_psylocke",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1784327400800,
+      "tag": "0002_optimal_tana_nile",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1784328350247,
+      "tag": "0003_legal_epoch",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1784331118842,
+      "tag": "0004_warm_morg",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1784333195274,
+      "tag": "0005_flowery_vermin",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1784334734260,
+      "tag": "0006_plain_mysterio",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1784339329841,
+      "tag": "0007_silly_morlocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1784425221920,
+      "tag": "0008_redundant_rumiko_fujikawa",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1785370579207,
+      "tag": "0009_uneven_major_mapleleaf",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1785372226483,
+      "tag": "0010_workable_rumiko_fujikawa",
+      "breakpoints": true
+    }
+  ]
+}

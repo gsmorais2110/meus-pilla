@@ -1,0 +1,25 @@
+{
+  "name": "Meus Pilla",
+  "short_name": "Meus Pilla",
+  "description": "Organize receitas, despesas, cartões, contas e metas em um só lugar.",
+  "id": "https://meuspilla.online/",
+  "start_url": "https://meuspilla.online/",
+  "scope": "https://meuspilla.online/",
+  "display": "standalone",
+  "background_color": "#f5f6ff",
+  "theme_color": "#6657e8",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/meus-pilla-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/meus-pilla-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

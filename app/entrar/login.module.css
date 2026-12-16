@@ -1,0 +1,301 @@
+.page {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(360px, .9fr) minmax(520px, 1.1fr);
+  background: #f5f6fc;
+  color: #172033;
+}
+
+.intro {
+  min-height: 100dvh;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(34px, 5vw, 72px);
+  background:
+    radial-gradient(circle at 86% 14%, rgba(127, 108, 255, .42), transparent 25%),
+    radial-gradient(circle at 12% 88%, rgba(54, 198, 163, .18), transparent 30%),
+    linear-gradient(145deg, #111a32 0%, #17213d 52%, #1d2850 100%);
+  color: #fff;
+}
+
+.intro::after {
+  content: "";
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  right: -170px;
+  bottom: 8%;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 50%;
+  box-shadow: 0 0 0 70px rgba(255, 255, 255, .025), 0 0 0 140px rgba(255, 255, 255, .018);
+}
+
+.brand, .mobileBrand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand img, .mobileBrand img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.brand span {
+  font-size: 24px;
+  font-weight: 780;
+  letter-spacing: -.8px;
+}
+
+.brand b { color: #a796ff; }
+
+.introCopy {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 540px);
+  margin: auto 0;
+}
+
+.eyebrow {
+  display: inline-flex;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .07);
+  color: #c8beff;
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: 1.6px;
+}
+
+.introCopy h1 {
+  max-width: 510px;
+  margin: 22px 0 16px;
+  font-size: clamp(38px, 4vw, 61px);
+  line-height: 1.02;
+  letter-spacing: -2.6px;
+}
+
+.introCopy > p {
+  max-width: 470px;
+  margin: 0;
+  color: #b9c2d8;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.securityList {
+  display: grid;
+  gap: 10px;
+  margin-top: 34px;
+}
+
+.securityList > span {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .05);
+  backdrop-filter: blur(10px);
+}
+
+.securityList svg {
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: #9c8bff;
+}
+
+.securityList b { font-size: 12px; }
+.securityList small { margin-top: 2px; color: #aeb8cf; font-size: 9px; }
+.introFoot { position: relative; z-index: 1; color: #8995b3; font-size: 9px; }
+
+.authArea {
+  display: grid;
+  place-items: center;
+  padding: 40px clamp(22px, 6vw, 90px);
+  background:
+    radial-gradient(circle at 30% 15%, rgba(106, 88, 224, .09), transparent 35%),
+    #f7f8fc;
+}
+
+.authCard {
+  width: min(100%, 480px);
+  padding: 30px;
+  border: 1px solid #e4e6ef;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 28px 80px rgba(29, 38, 73, .13);
+}
+
+.mobileBrand { display: none; }
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 27px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f0f1f6;
+}
+
+.tabs button {
+  min-height: 39px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #78837f;
+  font-size: 10px;
+  font-weight: 720;
+  cursor: pointer;
+}
+
+.tabs .activeTab {
+  background: #fff;
+  color: #5e50d3;
+  box-shadow: 0 3px 12px rgba(41, 47, 76, .09);
+}
+
+.authCard header { text-align: center; }
+.cardIcon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 13px;
+  border-radius: 15px;
+  background: #efedff;
+  color: #6557db;
+}
+.authCard header h2 { margin: 0; font-size: 25px; letter-spacing: -.7px; }
+.authCard header p { margin: 8px auto 0; color: #798682; font-size: 10px; line-height: 1.55; }
+
+.authCard form { margin-top: 24px; }
+.authCard form > label { display: grid; gap: 7px; margin-top: 14px; }
+.authCard label > span { color: #5c6965; font-size: 9px; font-weight: 720; }
+.authCard input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid #dfe2e8;
+  border-radius: 11px;
+  outline: 0;
+  background: #fff;
+  color: #182137;
+  font: inherit;
+  font-size: 13px;
+}
+.authCard input:focus { border-color: #7566e3; box-shadow: 0 0 0 3px rgba(103, 87, 223, .1); }
+.passwordInput { position: relative; }
+.passwordInput input { padding-right: 76px; }
+.passwordInput button {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  transform: translateY(-50%);
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: #f3f2f9;
+  color: #6659d5;
+  font-size: 8px;
+  font-weight: 720;
+  cursor: pointer;
+}
+
+.primary, .chatgptButton {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 11px;
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 760;
+  cursor: pointer;
+}
+
+button.primary, form .primary { width: 100%; margin-top: 20px; }
+.primary { background: linear-gradient(135deg, #7566ec, #5949d4); color: #fff; box-shadow: 0 10px 25px rgba(91, 73, 212, .23); }
+.primary:disabled { opacity: .52; cursor: not-allowed; box-shadow: none; }
+.chatgptButton { border: 1px solid #dfe2e8; background: #fff; color: #1d2639; }
+.chatgptButton:hover { border-color: #aaa2e8; background: #faf9ff; }
+.openAiMark { font-size: 19px; line-height: 1; }
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: #98a19e;
+  font-size: 8px;
+}
+.divider::before, .divider::after { content: ""; height: 1px; flex: 1; background: #e8e9ed; }
+.textButton { width: 100%; margin-top: 15px; border: 0; background: transparent; color: #6558d5; font-size: 9px; font-weight: 700; cursor: pointer; }
+
+.verified, .success, .error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  font-size: 9px;
+}
+.verified { margin-bottom: 17px; border: 1px solid #cce8dc; background: #eff9f4; color: #277255; }
+.verified span { display: grid; gap: 2px; }
+.verified small { color: #5d7c70; font-size: 8px; }
+.success { margin-bottom: 17px; background: #eaf7f0; color: #267557; }
+.error { margin-bottom: 17px; background: #fff0ee; color: #a9453f; }
+
+.passwordChecks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 9px;
+}
+.passwordChecks span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #929c98;
+  font-size: 8px;
+}
+.passwordChecks .checkOk { color: #277658; }
+
+.verifyBox { display: grid; place-items: center; margin-top: 23px; padding: 22px; border: 1px solid #e4e2f2; border-radius: 16px; background: #faf9ff; text-align: center; }
+.verifyBox > span { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: #ebe8ff; color: #6657d9; }
+.verifyBox h3 { margin: 12px 0 5px; font-size: 15px; }
+.verifyBox p { margin: 0 0 16px; color: #77847f; font-size: 9px; line-height: 1.55; }
+.verifyBox .primary { width: 100%; }
+.recoveryCode { display: block; width: 100%; margin-bottom: 16px; padding: 14px 12px; border: 1px dashed #7461ef; border-radius: 12px; background: #f4f1ff; color: #332774; font: 700 15px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .08em; text-align: center; overflow-wrap: anywhere; }
+
+.checking { display: grid; place-items: center; gap: 10px; min-height: 170px; color: #78847f; font-size: 9px; }
+.checking span { width: 25px; height: 25px; border: 3px solid #e1dfff; border-top-color: #6757df; border-radius: 50%; animation: spin .8s linear infinite; }
+.privacy { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 23px 0 0; color: #89938f; font-size: 8px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 900px) {
+  .page { grid-template-columns: 1fr; }
+  .intro { display: none; }
+  .authArea { min-height: 100dvh; padding: 24px 18px; }
+  .mobileBrand { display: flex; justify-content: center; margin-bottom: 22px; color: #172033; font-size: 18px; }
+  .mobileBrand img { width: 34px; height: 34px; }
+}
+
+@media (max-width: 520px) {
+  .authArea { align-items: start; padding: 14px 0 0; background: #fff; }
+  .authCard { min-height: 100dvh; padding: 22px 18px 32px; border: 0; border-radius: 0; box-shadow: none; }
+  .authCard input { font-size: 16px; }
+  .tabs { margin-bottom: 24px; }
+}
