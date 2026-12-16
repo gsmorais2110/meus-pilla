@@ -2,6 +2,7 @@
 
 import { ChangeEvent, type CSSProperties, FormEvent, type MouseEvent as ReactMouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "./icons";
+import { MonthFlowCharts, type FlowSlice } from "./dashboard-charts";
 
 type TransactionType = "income" | "expense";
 export type AppView = "overview" | "transactions" | "incomes" | "cards" | "recurring" | "ongoing" | "budgets" | "goals";
@@ -1231,6 +1232,56 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
   const maximumCashflowValue = cashflowScaleMax(Math.max(0, ...cashflowData.flatMap((month) => [month.income, month.expense])));
   const cashflowAxisValues = [1, 0.75, 0.5, 0.25, 0].map((ratio) => maximumCashflowValue * ratio);
   const totals = { income: currentCashflow.income, expense: currentCashflow.expense, balance: currentCashflow.balance };
+
+  // Quebra do mês atual para cascata/Sankey/treemap, nas mesmas regras do
+  // fluxo de caixa: a soma das fatias fecha com totals.income/totals.expense.
+  const monthFlow = useMemo(() => {
+    const currentMonthKey = createCashflowMonths(1)[0]?.key ?? "";
+    const incomeMap = new Map<string, number>();
+    const addIncome = (category: string, amount: number) => {
+      if (amount > 0) incomeMap.set(category, (incomeMap.get(category) ?? 0) + amount);
+    };
+    transactions
+      .filter((item) => item.type === "income" && monthKeyFromDate(item.date) === currentMonthKey)
+      .forEach((item) => addIncome(item.category || "Outros", item.amount));
+    frequentIncomes
+      .filter((income) => income.active
+        && monthDistance(monthKeyFromDate(income.startDate) || currentMonthKey, currentMonthKey) >= 0)
+      .forEach((income) => addIncome(income.category || "Outros", income.amount));
+
+    const expenseMap = new Map<string, number>();
+    Object.entries(spendingByCategory).forEach(([category, spending]) => {
+      if (spending.total > 0) expenseMap.set(category, spending.total);
+    });
+    // Compromissos em andamento não têm categoria própria; entram como um
+    // bloco só, com a mesma regra de inclusão do fluxo de caixa do mês.
+    let commitmentsTotal = 0;
+    ongoingCommitments.forEach((commitment) => {
+      const distance = monthDistance(monthKeyFromDate(commitment.startDate) || currentMonthKey, currentMonthKey);
+      const isCurrentOpenInstallment = commitment.paidInstallments < commitment.totalInstallments;
+      if ((distance >= 0 && distance < commitment.totalInstallments) || isCurrentOpenInstallment) {
+        commitmentsTotal += commitment.installmentAmount;
+      }
+    });
+    if (commitmentsTotal > 0) {
+      expenseMap.set("Compromissos", (expenseMap.get("Compromissos") ?? 0) + commitmentsTotal);
+    }
+
+    const toSlices = (map: Map<string, number>): Array<{ label: string; value: number }> => (
+      [...map.entries()]
+        .map(([label, value]) => ({ label, value }))
+        .sort((a, b) => b.value - a.value)
+    );
+    return { income: toSlices(incomeMap), expense: toSlices(expenseMap) };
+  }, [transactions, frequentIncomes, spendingByCategory, ongoingCommitments]);
+  const monthFlowIncome: FlowSlice[] = monthFlow.income.map((slice) => ({
+    ...slice,
+    color: displayCategoryStyle(slice.label).color,
+  }));
+  const monthFlowExpense: FlowSlice[] = monthFlow.expense.map((slice) => ({
+    ...slice,
+    color: slice.label === "Compromissos" ? "#6757df" : displayCategoryStyle(slice.label).color,
+  }));
   const committedPercentage = totals.income > 0
     ? Math.round((totals.expense / totals.income) * 100)
     : totals.expense > 0 ? 100 : 0;
@@ -2553,6 +2604,18 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
               </div>
             )}
           </article>
+        </section>
+
+        <section className="flow-charts view-screen view-overview" aria-label="Gráficos do mês">
+          <MonthFlowCharts
+            monthLabel={currentMonthLabel}
+            incomeTotal={totals.income}
+            expenseTotal={totals.expense}
+            incomeByCategory={monthFlowIncome}
+            expenseByCategory={monthFlowExpense}
+            ready={ready}
+            valuesHidden={valuesHidden}
+          />
         </section>
 
         <section className="cards-section view-screen view-cards" id="cartoes">
