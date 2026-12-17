@@ -3,6 +3,8 @@
 import { ChangeEvent, type CSSProperties, FormEvent, type MouseEvent as ReactMouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "./icons";
 import { MonthFlowCharts, type FlowSlice } from "./dashboard-charts";
+import { GoalLiquid } from "./goal-liquid";
+import { MagneticButton } from "./magnetic-button";
 
 type TransactionType = "income" | "expense";
 export type AppView = "overview" | "transactions" | "incomes" | "cards" | "recurring" | "ongoing" | "budgets" | "goals";
@@ -2458,7 +2460,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
               <button className="secondary-button scan-receipt-button" type="button" onClick={openReceiptScanner}><Icon name="ReceiptText" size={16} /><span>Escanear nota</span></button>
               <button className="icon-button tutorial-help-button" type="button" aria-label="Abrir tutoriais" title="Ajuda e tutoriais" onClick={() => { setSelectedTutorialTopicId(null); setDoNotShowTutorialAgain(false); setIsTutorialOpen(true); }}><Icon name="Info" size={20} /></button>
               <button className="secondary-button report-open-button" type="button" onClick={() => setIsReportModalOpen(true)}><Icon name="Download" size={16} /><span>Relatório</span></button>
-              <button className="primary-button new-transaction-button" type="button" onClick={openTransactionModal}><span><Icon name="Plus" size={17} /></span> Nova movimentação</button>
+              <MagneticButton className="primary-button new-transaction-button" onClick={openTransactionModal}><span><Icon name="Plus" size={17} /></span> Nova movimentação</MagneticButton>
             </div>
             <div className="notification-center">
               <button
@@ -2589,19 +2591,28 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
               <button className="goal-icon" type="button" onClick={() => setIsGoalSettingsOpen(true)} aria-label="Configurar caixinha"><Icon name="Settings" size={16} /></button>
             </div>
             <p>Guarde e resgate valores enquanto acompanha sua meta.</p>
-            <div className="goal-number"><strong>{money.format(goalBox.amount)}</strong><span>de {money.format(goalBox.target)}</span></div>
-            <div className="goal-track"><span style={{ width: `${goalProgress}%` }} /></div>
-            <div className="goal-footer"><span>{goalProgress}% concluído</span><span>{goalBox.target > 0 ? `Faltam ${money.format(Math.max(0, goalBox.target - goalBox.amount))}` : "Defina uma meta"}</span></div>
-            {showGoalInput ? (
-              <form className="goal-form" onSubmit={addToGoal}>
-                <label><span>R$</span><input autoFocus inputMode="decimal" value={goalInput} onChange={(event) => setGoalInput(event.target.value)} placeholder="0,00" aria-label="Valor da movimentação da caixinha" /></label>
-                <button type="submit">{goalAction === "deposit" ? "Guardar" : "Resgatar"}</button>
-              </form>
-            ) : (
-              <div className="goal-actions">
-                <button className="secondary-button" type="button" onClick={() => { setGoalAction("deposit"); setShowGoalInput(true); }}><Icon name="Plus" size={14} /> Guardar</button>
-                <button className="ghost-button" type="button" onClick={() => { setGoalAction("withdraw"); setShowGoalInput(true); }}>Resgatar</button>
+            {goalBox.target > 0 ? (
+              <div className="goal-body">
+                <GoalLiquid name={goalBox.name} amount={goalBox.amount} target={goalBox.target} valuesHidden={valuesHidden} onConfigure={() => setIsGoalSettingsOpen(true)} />
+                <div className="goal-body-main">
+                  <div className="goal-number"><strong>{money.format(goalBox.amount)}</strong><span>de {money.format(goalBox.target)}</span></div>
+                  <div className="goal-track"><span style={{ width: `${goalProgress}%` }} /></div>
+                  <div className="goal-footer"><span>{goalProgress}% concluído</span><span>Faltam {money.format(Math.max(0, goalBox.target - goalBox.amount))}</span></div>
+                  {showGoalInput ? (
+                    <form className="goal-form" onSubmit={addToGoal}>
+                      <label><span>R$</span><input autoFocus inputMode="decimal" value={goalInput} onChange={(event) => setGoalInput(event.target.value)} placeholder="0,00" aria-label="Valor da movimentação da caixinha" /></label>
+                      <button type="submit">{goalAction === "deposit" ? "Guardar" : "Resgatar"}</button>
+                    </form>
+                  ) : (
+                    <div className="goal-actions">
+                      <button className="secondary-button" type="button" onClick={() => { setGoalAction("deposit"); setShowGoalInput(true); }}><Icon name="Plus" size={14} /> Guardar</button>
+                      <button className="ghost-button" type="button" onClick={() => { setGoalAction("withdraw"); setShowGoalInput(true); }}>Resgatar</button>
+                    </div>
+                  )}
+                </div>
               </div>
+            ) : (
+              <GoalLiquid name={goalBox.name} amount={goalBox.amount} target={goalBox.target} valuesHidden={valuesHidden} onConfigure={() => setIsGoalSettingsOpen(true)} />
             )}
           </article>
         </section>

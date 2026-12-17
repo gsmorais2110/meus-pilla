@@ -1185,3 +1185,61 @@ img[src="/meus-pilla-logo.png"] { object-fit: contain !important; object-positio
   .treemap-tile { padding: 6px 7px; }
   .treemap-tile strong { font-size: 10px; }
 }
+
+/* Transições úteis: meta líquida, skeleton dos gráficos e botão imã.
+   Todas as animações abaixo são desligadas pelo bloco global de
+   prefers-reduced-motion; o botão imã também se desliga no JS. */
+
+/* Meta enchendo como líquido (caixinha, tela de Metas) */
+.goal-body { display: flex; align-items: center; gap: 26px; }
+.goal-body-main { flex: 1 1 auto; min-width: 0; }
+.goal-track span { transition: width .6s ease; }
+.goal-liquid { flex: 0 0 auto; transition: filter .18s ease; }
+.goal-liquid.is-hidden { filter: blur(8px); user-select: none; pointer-events: none; }
+.goal-liquid-vessel { position: relative; width: 132px; height: 168px; overflow: hidden; border: 2px solid #d9d3fb; border-radius: 18px 18px 28px 28px; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 4px rgba(255,255,255,.5), 0 14px 30px rgba(93,77,216,.14); }
+.goal-liquid-vessel.is-empty { width: 96px; height: 124px; border-style: dashed; background: transparent; box-shadow: none; }
+.goal-liquid-fill { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, #8a7bf3, #5d4dd8); transition: height .9s cubic-bezier(.22,1,.36,1); }
+.goal-liquid-wave { position: absolute; top: -10px; left: 0; width: 200%; height: 12px; fill: #8a7bf3; animation: goal-liquid-wave-slide 3.2s linear infinite; }
+@keyframes goal-liquid-wave-slide { to { transform: translateX(-50%); } }
+.goal-liquid-bubbles { position: absolute; inset: 0; overflow: hidden; }
+.goal-liquid-bubble { position: absolute; bottom: 6px; border-radius: 50%; background: rgba(255,255,255,.55); animation: goal-liquid-bubble-rise linear infinite; }
+@keyframes goal-liquid-bubble-rise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .85; } 100% { transform: translateY(-120px); opacity: 0; } }
+.goal-liquid-percent { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); padding: 5px 13px; border-radius: 999px; background: rgba(255,255,255,.9); color: #4e43c8; font-family: var(--font-geist-sans); font-size: 20px; font-weight: 760; letter-spacing: -.4px; box-shadow: 0 6px 16px rgba(78,67,200,.18); }
+.goal-liquid-empty { display: flex; align-items: center; gap: 22px; }
+.goal-liquid-empty strong { display: block; font-size: 14px; }
+.goal-liquid-empty p { margin: 6px 0 14px; max-width: 420px; color: #74837e; font-size: 11px; line-height: 1.55; }
+
+/* Esconder valores também na tela de Metas (a caixinha mora lá) */
+.main-content[data-view="goals"].values-hidden .goal-number,
+.main-content[data-view="goals"].values-hidden .goal-footer,
+.main-content[data-view="goals"].values-hidden .goal-track {
+  filter: blur(8px);
+  user-select: none;
+  pointer-events: none;
+  transition: filter .18s ease;
+}
+
+/* Skeleton dos gráficos do mês enquanto os dados carregam */
+.flow-skeleton { margin-top: 18px; }
+.flow-skeleton span { display: block; border-radius: 8px; background: linear-gradient(100deg, #eceaf6 40%, #f8f7ff 50%, #eceaf6 60%); background-size: 200% 100%; animation: flow-skeleton-shimmer 1.4s ease-in-out infinite; }
+@keyframes flow-skeleton-shimmer { from { background-position: 120% 0; } to { background-position: -80% 0; } }
+.flow-skeleton-waterfall { height: 190px; display: flex; align-items: flex-end; gap: 18px; padding-inline: 18px; }
+.flow-skeleton-waterfall span { flex: 1 1 0; min-width: 0; border-radius: 6px 6px 2px 2px; }
+.flow-skeleton-sankey { height: 220px; display: flex; align-items: center; gap: 10px; }
+.flow-skeleton-sankey .flow-skeleton-node { flex: 0 0 12px; height: 68%; border-radius: 4px; }
+.flow-skeleton-sankey .flow-skeleton-flow { flex: 1 1 0; min-width: 0; height: 46%; border-radius: 50% / 18%; }
+.flow-skeleton-treemap { aspect-ratio: 4 / 3; display: flex; gap: 3px; border-radius: 12px; overflow: hidden; }
+.flow-skeleton-treemap span { height: 100%; border-radius: 4px; }
+
+/* Botão imã: só transform, sem deslocar o layout (JS limita a mouse fino) */
+.magnetic-button { will-change: transform; }
+
+@media (max-width: 560px) {
+  .goal-body { flex-direction: column; align-items: stretch; gap: 18px; }
+  .goal-liquid { margin-inline: auto; }
+  .goal-liquid-vessel { width: 116px; height: 148px; }
+  .goal-liquid-empty { flex-direction: column; text-align: center; }
+  .goal-liquid-empty p { margin-inline: auto; }
+  .flow-skeleton-waterfall { height: 160px; gap: 10px; padding-inline: 8px; }
+  .flow-skeleton-treemap { aspect-ratio: 1 / 1; }
+}

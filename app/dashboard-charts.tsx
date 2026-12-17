@@ -88,11 +88,38 @@ function PanelHeading({ kicker, title, subtitle }: { kicker: string; title: stri
   );
 }
 
-function EmptyState({ ready, children }: { ready: boolean; children: string }) {
+function EmptyState({ children }: { children: string }) {
   return (
     <div className="flow-empty">
-      <strong>{ready ? "Nada para mostrar ainda" : "Carregando seus dados do mês…"}</strong>
-      {ready && <p>{children}</p>}
+      <strong>Nada para mostrar ainda</strong>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+/**
+ * Skeleton enquanto os dados do mês carregam: ocupa a mesma altura do
+ * gráfico final para a página não pular quando os números chegam.
+ * O brilho é desligado pelo bloco global de prefers-reduced-motion.
+ */
+function ChartSkeleton({ variant, label }: { variant: "waterfall" | "sankey" | "treemap"; label: string }) {
+  return (
+    <div className={`flow-skeleton flow-skeleton-${variant}`} role="status" aria-busy="true" aria-label={`Carregando ${label}`}>
+      {variant === "waterfall" && [72, 54, 63, 38, 47, 58].map((height, index) => (
+        <span key={index} style={{ height: `${height}%` }} />
+      ))}
+      {variant === "sankey" && (
+        <>
+          <span className="flow-skeleton-node" />
+          <span className="flow-skeleton-flow" />
+          <span className="flow-skeleton-node" />
+          <span className="flow-skeleton-flow" />
+          <span className="flow-skeleton-node" />
+        </>
+      )}
+      {variant === "treemap" && [42, 28, 18, 12].map((width, index) => (
+        <span key={index} style={{ width: `${width}%` }} />
+      ))}
     </div>
   );
 }
@@ -483,7 +510,9 @@ export function MonthFlowCharts({
           title={`Para onde foi o dinheiro em ${monthLabel.toLocaleLowerCase("pt-BR")}`}
           subtitle="Receitas, cada categoria de despesa e o que sobra no fim (valores em R$)."
         />
-        {hasFlow ? (
+        {!ready ? (
+          <ChartSkeleton variant="waterfall" label="a cascata do mês" />
+        ) : hasFlow ? (
           <WaterfallChart
             incomeTotal={incomeTotal}
             expenseByCategory={expenseByCategory}
@@ -491,7 +520,7 @@ export function MonthFlowCharts({
             valuesHidden={valuesHidden}
           />
         ) : (
-          <EmptyState ready={ready}>
+          <EmptyState>
             Cadastre uma receita ou uma despesa e a cascata do mês aparece aqui, do total recebido até a sobra.
           </EmptyState>
         )}
@@ -505,7 +534,9 @@ export function MonthFlowCharts({
             title="De onde vem, para onde vai"
             subtitle="Fontes de receita à esquerda; gastos e sobra à direita."
           />
-          {hasFlow ? (
+          {!ready ? (
+            <ChartSkeleton variant="sankey" label="o fluxo do dinheiro" />
+          ) : hasFlow ? (
             <SankeyChart
               incomeTotal={incomeTotal}
               expenseTotal={expenseTotal}
@@ -515,11 +546,11 @@ export function MonthFlowCharts({
               valuesHidden={valuesHidden}
             />
           ) : (
-            <EmptyState ready={ready}>
+            <EmptyState>
               Com receitas e despesas lançadas, o fluxo mostra quanto de cada entrada vai para cada categoria.
             </EmptyState>
           )}
-          {balance < 0 && hasFlow && (
+          {ready && balance < 0 && hasFlow && (
             <p className="flow-note">
               As despesas passaram das receitas; a diferença entra como “Faltou no mês” para o fluxo fechar.
             </p>
@@ -532,18 +563,20 @@ export function MonthFlowCharts({
             title="Categorias que mais pesam"
             subtitle="Quanto maior o bloco, maior a parte das despesas do mês."
           />
-          {expenseTotal > 0 ? (
+          {!ready ? (
+            <ChartSkeleton variant="treemap" label="as categorias que mais pesam" />
+          ) : expenseTotal > 0 ? (
             <TreemapChart
               expenseTotal={expenseTotal}
               expenseByCategory={expenseByCategory}
               valuesHidden={valuesHidden}
             />
           ) : (
-            <EmptyState ready={ready}>
+            <EmptyState>
               Nenhuma despesa considerada neste mês ainda. Lance uma movimentação, conta recorrente ou compra no cartão para ver o peso de cada categoria.
             </EmptyState>
           )}
-          {expenseTotal > 0 && (
+          {ready && expenseTotal > 0 && (
             <p className="flow-note">
               Total de despesas do mês: <b className="flow-value">{money.format(expenseTotal)}</b>. Toque ou passe o mouse em um bloco para ver o valor exato.
             </p>
