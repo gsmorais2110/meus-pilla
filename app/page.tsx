@@ -5,6 +5,8 @@ import { Icon, type IconName } from "./icons";
 import { MonthFlowCharts, type FlowSlice } from "./dashboard-charts";
 import { GoalLiquid } from "./goal-liquid";
 import { MagneticButton } from "./magnetic-button";
+import { RollingNumber } from "./rolling-number";
+import { SuccessCheck } from "./success-check";
 
 type TransactionType = "income" | "expense";
 export type AppView = "overview" | "transactions" | "incomes" | "cards" | "recurring" | "ongoing" | "budgets" | "goals";
@@ -781,6 +783,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
   const [valuesHidden, setValuesHidden] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
   const [toast, setToast] = useState("");
+  const [movementCheck, setMovementCheck] = useState<{ message: string; key: number } | null>(null);
   const displayedSystemCategoryName = (type: "expense" | "income", name: string) => (
     categoryOverrides.find((category) => category.key === `${type}:${name}`)?.name ?? name
   );
@@ -1595,7 +1598,9 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
     setReceiptScanFile(null);
     setIsReceiptScannerOpen(false);
     setReceiptScanStatus("idle");
-    setToast(receiptSaved ? "Nota lida e movimentação adicionada com o comprovante." : "Movimentação adicionada, mas o comprovante não pôde ser salvo.");
+    const message = receiptSaved ? "Nota lida e movimentação adicionada com o comprovante." : "Movimentação adicionada, mas o comprovante não pôde ser salvo.";
+    setMovementCheck({ message, key: Date.now() });
+    setToast(message);
   }
 
   async function uploadPrivateReceipt(id: number, file: File) {
@@ -1638,11 +1643,13 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
 
     setTransactions((current) => [newTransaction, ...current]);
     closeTransactionModal();
-    setToast(transactionType === "income"
+    const message = transactionType === "income"
       ? "Receita adicionada ao seu mês."
       : installments > 1
         ? `Despesa parcelada em ${installments} vezes.`
-        : "Despesa registrada com sucesso.");
+        : "Despesa registrada com sucesso.";
+    setMovementCheck({ message, key: Date.now() });
+    setToast(message);
     event.currentTarget.reset();
   }
 
@@ -2526,7 +2533,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
                 ><Icon name={valuesHidden ? "EyeOff" : "Eye"} size={14} /></button>
               </span>
             </div>
-            <strong>{money.format(totals.balance)}</strong>
+            <strong><RollingNumber value={totals.balance} hidden={valuesHidden} /></strong>
             <div className="balance-details">
               <div><span className="dot income" /><span>Receitas</span><b>{money.format(totals.income)}</b></div>
               <div><span className="dot expense" /><span>Despesas</span><b>{money.format(totals.expense)}</b></div>
@@ -2595,9 +2602,9 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
               <div className="goal-body">
                 <GoalLiquid name={goalBox.name} amount={goalBox.amount} target={goalBox.target} valuesHidden={valuesHidden} onConfigure={() => setIsGoalSettingsOpen(true)} />
                 <div className="goal-body-main">
-                  <div className="goal-number"><strong>{money.format(goalBox.amount)}</strong><span>de {money.format(goalBox.target)}</span></div>
+                  <div className="goal-number"><strong><RollingNumber value={goalBox.amount} hidden={valuesHidden} /></strong><span>de {money.format(goalBox.target)}</span></div>
                   <div className="goal-track"><span style={{ width: `${goalProgress}%` }} /></div>
-                  <div className="goal-footer"><span>{goalProgress}% concluído</span><span>Faltam {money.format(Math.max(0, goalBox.target - goalBox.amount))}</span></div>
+                  <div className="goal-footer"><span><RollingNumber value={goalProgress} hidden={valuesHidden} format="percent" /> concluído</span><span>Faltam {money.format(Math.max(0, goalBox.target - goalBox.amount))}</span></div>
                   {showGoalInput ? (
                     <form className="goal-form" onSubmit={addToGoal}>
                       <label><span>R$</span><input autoFocus inputMode="decimal" value={goalInput} onChange={(event) => setGoalInput(event.target.value)} placeholder="0,00" aria-label="Valor da movimentação da caixinha" /></label>
@@ -3492,7 +3499,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         </div>
       )}
 
-      {toast && <div className="toast" role="status"><span><Icon name="Check" size={13} /></span>{toast}</div>}
+      {toast && <div className="toast" role="status">{movementCheck && movementCheck.message === toast ? <span className="toast-check" key={movementCheck.key}><SuccessCheck /></span> : <span><Icon name="Check" size={13} /></span>}{toast}</div>}
     </div>
   );
 }

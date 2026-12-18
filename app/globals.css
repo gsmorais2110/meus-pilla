@@ -1243,3 +1243,31 @@ img[src="/meus-pilla-logo.png"] { object-fit: contain !important; object-positio
   .flow-skeleton-waterfall { height: 160px; gap: 10px; padding-inline: 8px; }
   .flow-skeleton-treemap { aspect-ratio: 1 / 1; }
 }
+
+/* Transições úteis parte 2: número que gira e certinho desenhado.
+   prefers-reduced-motion: o número mostra o valor final direto (JS) e o
+   certinho aparece pronto, pois o bloco global desliga a animação e o
+   estado final do traço é o desenho completo. */
+
+/* Contador rolando (saldo e meta): dígitos tabulares pra largura não pular */
+.rolling-number { font-variant-numeric: tabular-nums; }
+
+/* Certinho que se desenha ao lançar movimentação (no toast) */
+.toast span.toast-check { width: 22px; height: 22px; background: transparent; color: #7ee2b8; }
+.success-check { display: block; }
+.success-check-circle {
+  stroke: currentColor;
+  stroke-dasharray: 63;
+  stroke-dashoffset: 0;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  animation: success-check-draw .45s ease-out;
+}
+.success-check-mark {
+  stroke: currentColor;
+  stroke-dasharray: 15;
+  stroke-dashoffset: 0;
+  animation: success-check-draw-mark .3s ease-out .32s backwards;
+}
+@keyframes success-check-draw { from { stroke-dashoffset: 63; } }
+@keyframes success-check-draw-mark { from { stroke-dashoffset: 15; } }

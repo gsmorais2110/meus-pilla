@@ -11,6 +11,8 @@
  * global de prefers-reduced-motion em globals.css.
  */
 
+import { RollingNumber } from "./rolling-number";
+
 type GoalLiquidProps = {
   name: string;
   amount: number;
@@ -78,7 +80,7 @@ export function GoalLiquid({ name, amount, target, valuesHidden, onConfigure }: 
             </span>
           )}
         </div>
-        <strong className="goal-liquid-percent">{roundedPercent}%</strong>
+        <strong className="goal-liquid-percent"><RollingNumber value={roundedPercent} hidden={valuesHidden} format="percent" /></strong>
       </div>
     </div>
   );
