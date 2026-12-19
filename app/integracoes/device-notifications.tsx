@@ -62,7 +62,7 @@ export function DeviceNotifications() {
     <article className="device-notification-card" aria-labelledby="device-notification-title">
       <div className="device-notification-heading">
         <span><Icon name="Bell" size={23} /></span>
-        <div><p className="section-kicker">AVISOS NO CELULAR</p><h2 id="device-notification-title">Notificações do aparelho</h2><p>Receba lembretes de vencimentos, valores pendentes e outros alertas enquanto o Meus Pilla estiver aberto ou sincronizando.</p></div>
+        <div><h2 id="device-notification-title">Notificações do aparelho</h2><p>Receba lembretes de vencimentos, valores pendentes e outros alertas enquanto o Meus Pilla estiver aberto ou sincronizando.</p></div>
       </div>
       <div className={`device-notification-status ${enabled ? "enabled" : ""}`} role="status" aria-live="polite">
         <span aria-hidden="true"><Icon name={enabled ? "Check" : "Info"} size={15} /></span>

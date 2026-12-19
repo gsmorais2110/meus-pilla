@@ -16,7 +16,6 @@ export default function SignOutPage() {
     <main className="secure-gate secure-gate-animated signing-out">
       <section>
         <div className="secure-loader" aria-hidden="true"><span className="secure-gate-mark"><img src="/meus-pilla-logo.png" alt="" /></span><i /><i /><i /></div>
-        <p className="section-kicker">MEUS PILLA PROTEGIDO</p>
         <h1>Até logo!</h1>
         <p>Estamos fechando os acessos por senha e ChatGPT neste dispositivo.</p>
         <div className="signout-dots" aria-label="Encerrando sessão"><span /><span /><span /></div>

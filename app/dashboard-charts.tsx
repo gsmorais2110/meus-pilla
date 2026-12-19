@@ -76,11 +76,10 @@ function isLightColor(hex: string) {
   return (red * 299 + green * 587 + blue * 114) / 1000 > 165;
 }
 
-function PanelHeading({ kicker, title, subtitle }: { kicker: string; title: string; subtitle: string }) {
+function PanelHeading({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <div className="panel-header">
       <div>
-        <p className="section-kicker">{kicker}</p>
         <h2>{title}</h2>
         <span className="panel-subtitle">{subtitle}</span>
       </div>
@@ -506,7 +505,6 @@ export function MonthFlowCharts({
     <>
       <article className="panel flow-panel waterfall-panel">
         <PanelHeading
-          kicker="CASCATA DO MÊS"
           title={`Para onde foi o dinheiro em ${monthLabel.toLocaleLowerCase("pt-BR")}`}
           subtitle="Receitas, cada categoria de despesa e o que sobra no fim (valores em R$)."
         />
@@ -530,7 +528,6 @@ export function MonthFlowCharts({
       <div className="flow-charts-row">
         <article className="panel flow-panel">
           <PanelHeading
-            kicker="FLUXO DO DINHEIRO"
             title="De onde vem, para onde vai"
             subtitle="Fontes de receita à esquerda; gastos e sobra à direita."
           />
@@ -559,7 +556,6 @@ export function MonthFlowCharts({
 
         <article className="panel flow-panel">
           <PanelHeading
-            kicker="PESO DE CADA GASTO"
             title="Categorias que mais pesam"
             subtitle="Quanto maior o bloco, maior a parte das despesas do mês."
           />

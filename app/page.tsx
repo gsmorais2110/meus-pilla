@@ -2404,7 +2404,6 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
       <main className="secure-gate secure-gate-animated">
         <section>
           <div className="secure-loader" aria-hidden="true"><span className="secure-gate-mark"><img src="/meus-pilla-logo.png" alt="" /></span><i /><i /><i /></div>
-          <p className="section-kicker">MEUS PILLA PROTEGIDO</p>
           <h1>{backendStatus === "unauthenticated" ? "Entre para acessar suas finanças" : backendStatus === "error" ? "Não foi possível abrir seus dados" : "Protegendo seus dados..."}</h1>
           <p>{backendStatus === "unauthenticated"
             ? "Seus registros são privados e ficam vinculados à sua conta."
@@ -2456,7 +2455,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
       <main className={`main-content ${valuesHidden ? "values-hidden" : ""}`} id="inicio" data-view={activeView}>
         <header className="topbar">
           <div>
-            <p className="eyebrow">{activeView === "overview" ? todayLabel : "MEUS PILLA"}</p>
+            {activeView === "overview" && <p className="eyebrow">{todayLabel}</p>}
             <h1>{activeView === "overview" ? <>Olá, {firstName} <span><Icon name="Sparkles" size={21} /></span></> : viewCopy[activeView].title}</h1>
             <p>{viewCopy[activeView].description}</p>
           </div>
@@ -2539,7 +2538,6 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
               <div><span className="dot expense" /><span>Despesas</span><b>{money.format(totals.expense)}</b></div>
             </div>
             <small className="balance-calculation-note">Inclui receitas frequentes, movimentações, faturas, contas e parcelas do mês.</small>
-            <div className="balance-art" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></div>
           </article>
 
           <article className="insight-card">
@@ -2551,7 +2549,6 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
             <div className="insight-metric">
               <div><span>Comprometido</span><strong>{committedPercentage}% da renda</strong></div>
               <div className="metric-track"><span style={{ width: `${Math.min(100, committedPercentage)}%` }} /></div>
-              <small>Faixa saudável: até 70%</small>
             </div>
           </article>
         </section>
@@ -2559,7 +2556,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <section className="dashboard-grid view-screen view-overview-goals">
           <article className="panel cashflow-panel">
             <div className="panel-header">
-              <div><p className="section-kicker">VISÃO GERAL</p><h2>Fluxo de caixa</h2></div>
+              <div><h2>Fluxo de caixa</h2></div>
               <div className="cashflow-controls">
                 <select
                   className="select-button cashflow-select"
@@ -2638,7 +2635,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
 
         <section className="cards-section view-screen view-cards" id="cartoes">
           <div className="section-title-row">
-            <div><p className="section-kicker">CRÉDITO COM CONTROLE</p><h2>Cartões e parcelamentos</h2></div>
+            <div><h2>Cartões e parcelamentos</h2></div>
             <div className="section-actions">
               <button className="secondary-button" type="button" onClick={openNewCard}><Icon name="Plus" size={14} /> Novo cartão</button>
               <button className="primary-button" type="button" onClick={openNewPurchase} disabled={!cards.length}><Icon name="Plus" size={14} /> Nova compra</button>
@@ -2701,7 +2698,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
 
         <section className="panel recurring-panel frequent-income-panel view-screen view-incomes" id="receitas-frequentes">
           <div className="panel-header recurring-header">
-            <div><p className="section-kicker">ENTRADAS PREVISTAS</p><h2>Receitas frequentes</h2><span className="panel-subtitle">{money.format(frequentIncomeTotal)} previstos por mês</span></div>
+            <div><h2>Receitas frequentes</h2><span className="panel-subtitle">{money.format(frequentIncomeTotal)} previstos por mês</span></div>
             <button className="secondary-button income-button" type="button" onClick={openNewFrequentIncome}><Icon name="Plus" size={14} /> Nova receita frequente</button>
           </div>
           <div className="recurring-grid">
@@ -2727,7 +2724,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
 
         <section className="panel recurring-panel view-screen view-recurring" id="recorrentes">
           <div className="panel-header recurring-header">
-            <div><p className="section-kicker">TODO MÊS, SEM SURPRESAS</p><h2>Contas recorrentes</h2><span className="panel-subtitle">{money.format(recurringTotal)} previstos por mês</span></div>
+            <div><h2>Contas recorrentes</h2><span className="panel-subtitle">{money.format(recurringTotal)} previstos por mês</span></div>
             <button className="secondary-button" type="button" onClick={openNewRecurringBill}><Icon name="Plus" size={14} /> Nova conta recorrente</button>
           </div>
           <div className="recurring-grid">
@@ -2756,7 +2753,6 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <section className="panel ongoing-panel view-screen view-ongoing" id="andamento">
           <div className="panel-header ongoing-header">
             <div>
-              <p className="section-kicker">COMPROMISSOS JÁ ASSUMIDOS</p>
               <h2>Contas em andamento</h2>
               <span className="panel-subtitle">Parcelamentos e empréstimos que começaram antes de entrar no Meus Pilla</span>
             </div>
@@ -2817,7 +2813,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
 
         <section className="panel transactions-panel view-screen view-transactions" id="movimentacoes">
           <div className="panel-header transaction-header">
-            <div><p className="section-kicker">SEU MÊS EM DETALHES</p><h2>Movimentações recentes</h2></div>
+            <div><h2>Movimentações recentes</h2></div>
             <div className="transaction-tools">
               <button className="export-button category-manager-button" type="button" onClick={openCategoryManager}><Icon name="Shapes" size={13} /> Categorias</button>
               <label className="search-field"><span><Icon name="Search" size={14} /></span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar" aria-label="Buscar movimentação" /></label>
@@ -2866,7 +2862,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
 
         <section className="panel budget-panel view-screen view-budgets" id="orcamentos">
           <div className="panel-header">
-            <div><p className="section-kicker">PLANEJAMENTO</p><h2>Orçamento por categoria</h2><span className="panel-subtitle">Movimentações, contas recorrentes e cartão reunidos por categoria</span></div>
+            <div><h2>Orçamento por categoria</h2><span className="panel-subtitle">Movimentações, contas recorrentes e cartão reunidos por categoria</span></div>
             <div className="section-actions">
               <button className="secondary-button" type="button" onClick={openCategoryManager}><Icon name="Shapes" size={14} /> Categorias</button>
               <button className="secondary-button" type="button" onClick={() => openNewBudget()} disabled={budgets.length >= expenseCategories.length} title={budgets.length >= expenseCategories.length ? "Todas as categorias já possuem orçamento" : undefined}><Icon name="Plus" size={14} /> Novo orçamento</button>
@@ -2924,7 +2920,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
       {isMobileMenuOpen && (
         <div className="mobile-menu-backdrop" role="presentation" onMouseDown={() => setIsMobileMenuOpen(false)}>
           <section className="mobile-menu-sheet" id="mobile-more-menu" role="dialog" aria-modal="true" aria-labelledby="mobile-menu-title" onMouseDown={(event) => event.stopPropagation()}>
-            <header><div><p className="section-kicker">MEUS PILLA</p><h2 id="mobile-menu-title">Outras funções</h2></div><button type="button" onClick={() => setIsMobileMenuOpen(false)} aria-label="Fechar menu lateral"><Icon name="X" size={18} /></button></header>
+            <header><div><h2 id="mobile-menu-title">Outras funções</h2></div><button type="button" onClick={() => setIsMobileMenuOpen(false)} aria-label="Fechar menu lateral"><Icon name="X" size={18} /></button></header>
             <nav aria-label="Outras opções de navegação">
               <a className={activeView === "incomes" ? "active" : ""} href="/receitas" onClick={(event) => navigateToView(event, "incomes")}><span><Icon name="CircleDollarSign" size={18} /></span><strong>Receitas</strong><small>Salários e entradas</small></a>
               <a className={activeView === "recurring" ? "active" : ""} href="/recorrentes" onClick={(event) => navigateToView(event, "recurring")}><span><Icon name="RefreshCw" size={18} /></span><strong>Recorrentes</strong><small>Contas mensais</small></a>
@@ -2942,7 +2938,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <div className="modal-backdrop" role="presentation" onMouseDown={closeReceiptScanner}>
           <div className="modal receipt-scanner-modal" role="dialog" aria-modal="true" aria-labelledby="receipt-scanner-title" onMouseDown={(event) => event.stopPropagation()}>
             <div className="modal-header">
-              <div><p className="section-kicker">LEITURA AUTOMÁTICA</p><h2 id="receipt-scanner-title">Escanear nota fiscal</h2><span className="panel-subtitle">Fotografe a nota e confira os dados antes de lançar.</span></div>
+              <div><h2 id="receipt-scanner-title">Escanear nota fiscal</h2><span className="panel-subtitle">Fotografe a nota e confira os dados antes de lançar.</span></div>
               <button type="button" disabled={receiptScanStatus === "reading" || receiptScanStatus === "preparing" || isSavingScannedReceipt} onClick={closeReceiptScanner} aria-label="Fechar leitor"><Icon name="X" size={17} /></button>
             </div>
 
@@ -2993,7 +2989,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <div className="modal-backdrop" role="presentation" onMouseDown={closeBudgetModal}>
           <div className="modal budget-modal" role="dialog" aria-modal="true" aria-labelledby="budget-modal-title" onMouseDown={(event) => event.stopPropagation()}>
             <div className="modal-header">
-              <div><p className="section-kicker">PLANEJAMENTO MENSAL</p><h2 id="budget-modal-title">{editingBudget ? "Editar orçamento" : "Novo orçamento"}</h2></div>
+              <div><h2 id="budget-modal-title">{editingBudget ? "Editar orçamento" : "Novo orçamento"}</h2></div>
               <button type="button" onClick={closeBudgetModal} aria-label="Fechar"><Icon name="X" size={17} /></button>
             </div>
             <form key={editingBudget?.id ?? "new-budget"} onSubmit={saveBudget}>
@@ -3010,7 +3006,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <div className="modal-backdrop" role="presentation" onMouseDown={closeCategoryManager}>
           <div className="modal category-manager-modal" role="dialog" aria-modal="true" aria-labelledby="category-manager-title" onMouseDown={(event) => event.stopPropagation()}>
             <div className="modal-header">
-              <div><p className="section-kicker">ORGANIZAÇÃO PERSONALIZADA</p><h2 id="category-manager-title">Minhas categorias</h2><span className="panel-subtitle">Edite as categorias existentes ou crie novas para usar em todo o sistema.</span></div>
+              <div><h2 id="category-manager-title">Minhas categorias</h2><span className="panel-subtitle">Edite as categorias existentes ou crie novas para usar em todo o sistema.</span></div>
               <button type="button" onClick={closeCategoryManager} aria-label="Fechar categorias"><Icon name="X" size={17} /></button>
             </div>
             <form className="category-manager-form" key={editingSystemCategory?.key ?? editingCustomCategory?.id ?? "new-category"} onSubmit={saveCategory}>
@@ -3075,7 +3071,6 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <div className="modal-backdrop" role="presentation" onMouseDown={() => setBudgetToDelete(null)}>
           <div className="modal delete-purchase-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-budget-title" aria-describedby="delete-budget-description" onMouseDown={(event) => event.stopPropagation()}>
             <span className="delete-purchase-icon"><Icon name="Trash2" size={21} /></span>
-            <p className="section-kicker">EXCLUIR ORÇAMENTO</p>
             <h2 id="delete-budget-title">Excluir limite de {budgetToDelete.category}?</h2>
             <p id="delete-budget-description">As movimentações não serão excluídas. Apenas o limite mensal de {money.format(budgetToDelete.limit)} será removido.</p>
             <div className="modal-actions"><button className="cancel-button" type="button" onClick={() => setBudgetToDelete(null)}>Manter orçamento</button><button className="danger-button" type="button" onClick={confirmDeleteBudget}><Icon name="Trash2" size={15} /> Excluir orçamento</button></div>
@@ -3087,7 +3082,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <div className="modal-backdrop" role="presentation" onMouseDown={() => setIsCashflowHistoryOpen(false)}>
           <div className="modal cashflow-history-modal" role="dialog" aria-modal="true" aria-labelledby="cashflow-history-title" onMouseDown={(event) => event.stopPropagation()}>
             <div className="modal-header">
-              <div><p className="section-kicker">FLUXO DE CAIXA</p><h2 id="cashflow-history-title">Histórico mensal</h2><span className="panel-subtitle">Receitas, despesas e saldo dos últimos {cashflowRange} meses</span></div>
+              <div><h2 id="cashflow-history-title">Histórico mensal</h2><span className="panel-subtitle">Receitas, despesas e saldo dos últimos {cashflowRange} meses</span></div>
               <button type="button" onClick={() => setIsCashflowHistoryOpen(false)} aria-label="Fechar histórico"><Icon name="X" size={17} /></button>
             </div>
             <div className="cashflow-history-totals" aria-label="Totais do período">
@@ -3116,7 +3111,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
       {isModalOpen && (
         <div className="modal-backdrop" role="presentation" onMouseDown={closeTransactionModal}>
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onMouseDown={(event) => event.stopPropagation()}>
-            <div className="modal-header"><div><p className="section-kicker">NOVO REGISTRO</p><h2 id="modal-title">Adicionar movimentação</h2></div><button type="button" onClick={closeTransactionModal} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
+            <div className="modal-header"><div><h2 id="modal-title">Adicionar movimentação</h2></div><button type="button" onClick={closeTransactionModal} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
             <form onSubmit={addTransaction}>
               <div className="type-switch" role="group" aria-label="Tipo de movimentação">
                 <button className={transactionType === "expense" ? "active" : ""} type="button" onClick={() => setTransactionType("expense")}>Despesa</button>
@@ -3154,7 +3149,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
       {isPurchaseModalOpen && (
         <div className="modal-backdrop" role="presentation" onMouseDown={closePurchaseModal}>
           <div className="modal purchase-modal" role="dialog" aria-modal="true" aria-labelledby="purchase-modal-title" onMouseDown={(event) => event.stopPropagation()}>
-            <div className="modal-header"><div><p className="section-kicker">{editingPurchase ? "EDITAR PARCELAMENTO" : "PLANEJAR PARCELAMENTO"}</p><h2 id="purchase-modal-title">{editingPurchase ? "Alterar compra do cartão" : "Nova compra no cartão"}</h2></div><button type="button" onClick={closePurchaseModal} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
+            <div className="modal-header"><div><h2 id="purchase-modal-title">{editingPurchase ? "Alterar compra do cartão" : "Nova compra no cartão"}</h2></div><button type="button" onClick={closePurchaseModal} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
             <form key={editingPurchase?.id ?? "new-purchase"} onSubmit={addCardPurchase}>
               <label className="form-field"><span>Descrição da compra</span><input name="description" required autoFocus defaultValue={editingPurchase?.description} placeholder="Ex.: Celular novo" /></label>
               <div className="form-grid thirds">
@@ -3198,7 +3193,6 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <div className="modal-backdrop" role="presentation" onMouseDown={() => !isDeletingPurchase && setPurchaseToDelete(null)}>
           <div className="modal delete-purchase-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-purchase-title" aria-describedby="delete-purchase-description" onMouseDown={(event) => event.stopPropagation()}>
             <span className="delete-purchase-icon"><Icon name="Trash2" size={21} /></span>
-            <p className="section-kicker">EXCLUIR DA FATURA</p>
             <h2 id="delete-purchase-title">Excluir “{purchaseToDelete.description}”?</h2>
             <p id="delete-purchase-description">
               {purchaseToDelete.recurring
@@ -3217,7 +3211,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
       {isCardModalOpen && (
         <div className="modal-backdrop" role="presentation" onMouseDown={closeCardModal}>
           <div className="modal card-modal" role="dialog" aria-modal="true" aria-labelledby="card-modal-title" onMouseDown={(event) => event.stopPropagation()}>
-            <div className="modal-header"><div><p className="section-kicker">SEU CARTÃO</p><h2 id="card-modal-title">{editingCard ? "Alterar cartão" : "Cadastrar cartão"}</h2></div><button type="button" onClick={closeCardModal} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
+            <div className="modal-header"><div><h2 id="card-modal-title">{editingCard ? "Alterar cartão" : "Cadastrar cartão"}</h2></div><button type="button" onClick={closeCardModal} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
             <form key={editingCard?.id ?? "new-card"} onSubmit={addCard}>
               <div className="form-grid">
                 <label className="form-field"><span>Banco ou instituição</span><input name="name" required autoFocus defaultValue={editingCard?.name} placeholder="Ex.: Nubank" /></label>
@@ -3268,7 +3262,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
       {isFrequentIncomeModalOpen && (
         <div className="modal-backdrop" role="presentation" onMouseDown={closeFrequentIncomeModal}>
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="frequent-income-modal-title" onMouseDown={(event) => event.stopPropagation()}>
-            <div className="modal-header"><div><p className="section-kicker">ENTRADA TODO MÊS</p><h2 id="frequent-income-modal-title">{editingFrequentIncome ? "Editar receita frequente" : "Nova receita frequente"}</h2></div><button type="button" onClick={closeFrequentIncomeModal} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
+            <div className="modal-header"><div><h2 id="frequent-income-modal-title">{editingFrequentIncome ? "Editar receita frequente" : "Nova receita frequente"}</h2></div><button type="button" onClick={closeFrequentIncomeModal} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
             <form key={editingFrequentIncome?.id ?? "new-frequent-income"} onSubmit={saveFrequentIncome}>
               <div className="type-switch recurring-value-switch" role="group" aria-label="Tipo de valor da receita">
                 <button className={frequentIncomeValueType === "fixed" ? "active income-active" : ""} type="button" onClick={() => setFrequentIncomeValueType("fixed")}><Icon name="LockKeyhole" size={13} /> Valor fixo</button>
@@ -3290,7 +3284,6 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <div className="modal-backdrop" role="presentation" onMouseDown={() => setFrequentIncomeToDelete(null)}>
           <div className="modal delete-purchase-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-income-title" aria-describedby="delete-income-description" onMouseDown={(event) => event.stopPropagation()}>
             <span className="delete-purchase-icon"><Icon name="Trash2" size={21} /></span>
-            <p className="section-kicker">EXCLUIR RECEITA</p>
             <h2 id="delete-income-title">Excluir “{frequentIncomeToDelete.description}”?</h2>
             <p id="delete-income-description">A entrada de {money.format(frequentIncomeToDelete.amount)} deixará de compor as previsões mensais.</p>
             <div className="modal-actions"><button className="cancel-button" type="button" onClick={() => setFrequentIncomeToDelete(null)}>Manter receita</button><button className="danger-button" type="button" onClick={confirmDeleteFrequentIncome}><Icon name="Trash2" size={15} /> Excluir receita</button></div>
@@ -3313,7 +3306,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
       {isRecurringModalOpen && (
         <div className="modal-backdrop" role="presentation" onMouseDown={closeRecurringModal}>
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="recurring-modal-title" onMouseDown={(event) => event.stopPropagation()}>
-            <div className="modal-header"><div><p className="section-kicker">TODO MÊS</p><h2 id="recurring-modal-title">{editingRecurringBill ? "Editar conta recorrente" : "Nova conta recorrente"}</h2></div><button type="button" onClick={closeRecurringModal} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
+            <div className="modal-header"><div><h2 id="recurring-modal-title">{editingRecurringBill ? "Editar conta recorrente" : "Nova conta recorrente"}</h2></div><button type="button" onClick={closeRecurringModal} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
             <form key={editingRecurringBill?.id ?? "new-recurring"} onSubmit={addRecurringBill}>
               <div className="type-switch recurring-value-switch" role="group" aria-label="Tipo de valor da conta">
                 <button className={recurringValueType === "fixed" ? "active" : ""} type="button" onClick={() => setRecurringValueType("fixed")}><Icon name="LockKeyhole" size={13} /> Valor fixo</button>
@@ -3335,7 +3328,6 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <div className="modal-backdrop" role="presentation" onMouseDown={() => !isDeletingRecurringBill && setRecurringBillToDelete(null)}>
           <div className="modal delete-purchase-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-recurring-title" aria-describedby="delete-recurring-description" onMouseDown={(event) => event.stopPropagation()}>
             <span className="delete-purchase-icon"><Icon name="Trash2" size={21} /></span>
-            <p className="section-kicker">EXCLUIR RECORRÊNCIA</p>
             <h2 id="delete-recurring-title">Excluir “{recurringBillToDelete.description}”?</h2>
             <p id="delete-recurring-description">A cobrança de {money.format(recurringBillToDelete.amount)} deixará de entrar nas previsões dos próximos meses.</p>
             <div className="modal-actions">
@@ -3362,7 +3354,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <div className="modal-backdrop" role="presentation" onMouseDown={closeOngoingModal}>
           <div className="modal ongoing-modal" role="dialog" aria-modal="true" aria-labelledby="ongoing-modal-title" onMouseDown={(event) => event.stopPropagation()}>
             <div className="modal-header">
-              <div><p className="section-kicker">CONTA JÁ EM ANDAMENTO</p><h2 id="ongoing-modal-title">{editingOngoingCommitment ? "Editar compromisso" : "Adicionar compromisso"}</h2></div>
+              <div><h2 id="ongoing-modal-title">{editingOngoingCommitment ? "Editar compromisso" : "Adicionar compromisso"}</h2></div>
               <button type="button" onClick={closeOngoingModal} aria-label="Fechar"><Icon name="X" size={17} /></button>
             </div>
             <form key={editingOngoingCommitment?.id ?? "new-ongoing"} onSubmit={saveOngoingCommitment}>
@@ -3408,7 +3400,6 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <div className="modal-backdrop" role="presentation" onMouseDown={() => setOngoingCommitmentToDelete(null)}>
           <div className="modal delete-purchase-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-ongoing-title" aria-describedby="delete-ongoing-description" onMouseDown={(event) => event.stopPropagation()}>
             <span className="delete-purchase-icon"><Icon name="Trash2" size={21} /></span>
-            <p className="section-kicker">EXCLUIR COMPROMISSO</p>
             <h2 id="delete-ongoing-title">Excluir “{ongoingCommitmentToDelete.description}”?</h2>
             <p id="delete-ongoing-description">O histórico de {ongoingCommitmentToDelete.paidInstallments} parcela{ongoingCommitmentToDelete.paidInstallments === 1 ? " paga" : "s pagas"} será removido do acompanhamento.</p>
             <div className="modal-actions">
@@ -3422,7 +3413,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
       {isGoalSettingsOpen && (
         <div className="modal-backdrop" role="presentation" onMouseDown={() => setIsGoalSettingsOpen(false)}>
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="goal-modal-title" onMouseDown={(event) => event.stopPropagation()}>
-            <div className="modal-header"><div><p className="section-kicker">CONFIGURAR CAIXINHA</p><h2 id="goal-modal-title">Defina sua meta</h2></div><button type="button" onClick={() => setIsGoalSettingsOpen(false)} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
+            <div className="modal-header"><div><h2 id="goal-modal-title">Defina sua meta</h2></div><button type="button" onClick={() => setIsGoalSettingsOpen(false)} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
             <form onSubmit={updateGoalSettings}>
               <label className="form-field"><span>Nome da meta</span><input name="name" required autoFocus defaultValue={goalBox.name} placeholder="Ex.: Minha casa" /></label>
               <div className="form-grid">
@@ -3438,7 +3429,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
       {isReportModalOpen && (
         <div className="modal-backdrop" role="presentation" onMouseDown={() => setIsReportModalOpen(false)}>
           <section className="modal report-modal" role="dialog" aria-modal="true" aria-labelledby="report-modal-title" onMouseDown={(event) => event.stopPropagation()}>
-            <div className="modal-header"><div><p className="section-kicker">RELATÓRIO MEUS PILLA</p><h2 id="report-modal-title">Seu mês em um documento</h2></div><button type="button" onClick={() => setIsReportModalOpen(false)} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
+            <div className="modal-header"><div><h2 id="report-modal-title">Seu mês em um documento</h2></div><button type="button" onClick={() => setIsReportModalOpen(false)} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
             <div className="report-brand-preview">
               <span><img src="/meus-pilla-logo.png" alt="" /></span>
               <div><strong>Meus Pilla</strong><small>Relatório financeiro pessoal · {currentMonthLabel}</small></div>
@@ -3473,7 +3464,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
                   <button className="tutorial-back" type="button" onClick={() => setSelectedTutorialTopicId(null)}><span aria-hidden="true">←</span> Todos os tutoriais</button>
                   <div className="tutorial-detail-heading">
                     <span><Icon name={topic.icon} size={25} /></span>
-                    <div><p className="section-kicker">GUIA POR FUNCIONALIDADE</p><h2 id="tutorial-title">{topic.title}</h2><p>{topic.summary}</p></div>
+                    <div><h2 id="tutorial-title">{topic.title}</h2><p>{topic.summary}</p></div>
                   </div>
                   <ol className="tutorial-step-list">
                     {topic.steps.map((step, index) => <li key={step.title}><span>{index + 1}</span><div><strong>{step.title}</strong><p>{step.description}</p></div></li>)}
@@ -3486,7 +3477,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
               <>
                 <div className="tutorial-library-heading">
                   <span><img src="/meus-pilla-logo.png" alt="" /></span>
-                  <div><p className="section-kicker">CENTRAL DE AJUDA</p><h2 id="tutorial-title">Como podemos ajudar?</h2><p>Escolha uma funcionalidade para ver o passo a passo completo.</p></div>
+                  <div><h2 id="tutorial-title">Como podemos ajudar?</h2><p>Escolha uma funcionalidade para ver o passo a passo completo.</p></div>
                 </div>
                 <div className="tutorial-topic-grid">
                   {tutorialTopics.map((topic) => <button type="button" key={topic.id} onClick={() => setSelectedTutorialTopicId(topic.id)}><span><Icon name={topic.icon} size={20} /></span><div><strong>{topic.title}</strong><small>{topic.summary}</small></div><b aria-hidden="true">›</b></button>)}

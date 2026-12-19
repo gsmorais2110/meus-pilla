@@ -107,7 +107,6 @@ export function LoginClient() {
       <section className={styles.intro}>
         <Link className={styles.brand} href="/"><img src="/meus-pilla-logo.png" alt="" /><span>Meus <b>Pilla</b></span></Link>
         <div className={styles.introCopy}>
-          <span className={styles.eyebrow}>SEU DINHEIRO, SÓ SEU</span>
           <h1>Entre com segurança. Continue no controle.</h1>
           <p>Seu acesso protege movimentações, cartões, metas, comprovantes e integrações em um único perfil.</p>
           <div className={styles.securityList}>

@@ -109,7 +109,7 @@ img[src="/meus-pilla-logo.png"] { object-fit: contain !important; object-positio
 .main-content[data-view="goals"] .view-overview-goals > .goal-panel { display: block; }
 @keyframes view-in { from { opacity: 0; transform: translateY(7px); } }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 29px; }
-.eyebrow, .section-kicker { margin: 0 0 7px; color: #81908c; font-size: 9px; line-height: 1; font-weight: 750; letter-spacing: 1.45px; }
+.eyebrow, .section-kicker { margin: 0 0 7px; color: #5f7169; font-size: 9px; line-height: 1; font-weight: 750; letter-spacing: 1.45px; }
 .topbar h1 { margin: 0; font-family: var(--font-geist-sans); font-weight: 760; font-size: clamp(29px, 3vw, 38px); line-height: 1; letter-spacing: -1.25px; }
 .topbar h1 span { display: inline-flex; color: #c78462; vertical-align: top; }
 .topbar > div:first-child > p:last-child { margin: 9px 0 0; color: #6c7d78; font-size: 13px; }
@@ -186,9 +186,6 @@ img[src="/meus-pilla-logo.png"] { object-fit: contain !important; object-positio
 .dot { width: 6px; height: 6px; border-radius: 50%; }
 .dot.income { background: #66e3c4; }
 .dot.expense { background: #e58c77; }
-.balance-art { position: absolute; height: 60px; width: 205px; bottom: 17px; right: 18px; display: flex; align-items: end; gap: 9px; opacity: .45; }
-.balance-art i { flex: 1; border-radius: 8px 8px 2px 2px; background: linear-gradient(to top, rgba(255,255,255,.04), rgba(187,231,211,.36)); }
-.balance-art i:nth-child(1) { height: 25%; }.balance-art i:nth-child(2) { height: 40%; }.balance-art i:nth-child(3) { height: 33%; }.balance-art i:nth-child(4) { height: 61%; }.balance-art i:nth-child(5) { height: 54%; }.balance-art i:nth-child(6) { height: 78%; }.balance-art i:nth-child(7) { height: 92%; }
 .insight-card { min-height: 204px; background: linear-gradient(145deg, #f0efff, #f7f8ff); border: 1px solid #e1ddff; border-radius: 20px; padding: 22px 24px; }
 .card-heading { display: flex; align-items: center; gap: 12px; }
 .heading-icon { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: #fff; color: #7565ed; box-shadow: 0 7px 18px rgba(81,69,205,.1); }
@@ -199,9 +196,8 @@ img[src="/meus-pilla-logo.png"] { object-fit: contain !important; object-positio
 .insight-card > p b { color: var(--ink); }
 .insight-metric > div:first-child { display: flex; justify-content: space-between; font-size: 9px; color: #778781; }
 .insight-metric strong { color: var(--ink); font-size: 10px; }
-.metric-track { height: 7px; background: rgba(255,255,255,.72); border-radius: 10px; margin: 8px 0 6px; overflow: hidden; }
+.metric-track { height: 7px; background: rgba(255,255,255,.72); border-radius: 10px; margin: 8px 0 0; overflow: hidden; }
 .metric-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #7465ec, #38bfa5); }
-.insight-metric small { color: #81908b; font-size: 8px; }
 
 .dashboard-grid { margin-top: 17px; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, .65fr); gap: 17px; }
 .panel { background: rgba(255,255,255,.94); border: 1px solid rgba(211,219,232,.8); border-radius: 18px; box-shadow: var(--shadow); backdrop-filter: blur(10px); }
@@ -870,7 +866,6 @@ img[src="/meus-pilla-logo.png"] { object-fit: contain !important; object-positio
   .sync-status-button { width: 43px; height: 43px; justify-content: center; padding: 0; }
   .sync-status-button b { display: none; }
   .summary-grid { grid-template-columns: 1fr; }
-  .balance-art { opacity: .28; }
   .transaction-header { align-items: flex-start; flex-direction: column; }
   .section-title-row { align-items: flex-start; flex-direction: column; }
   .cards-layout { grid-template-columns: 1fr; }
@@ -947,7 +942,6 @@ img[src="/meus-pilla-logo.png"] { object-fit: contain !important; object-positio
   .balance-card { padding: 20px 18px; }
   .balance-card > strong { font-size: clamp(30px, 10vw, 40px); letter-spacing: -1.4px; }
   .balance-details { flex-wrap: wrap; gap: 14px 22px; }
-  .balance-art { width: 155px; right: 8px; }
   .cashflow-panel, .goal-panel, .transactions-panel, .budget-panel, .invoice-panel, .recurring-panel, .ongoing-panel { padding-inline: 15px; }
   .panel-header { gap: 10px; }
   .panel-header h2, .section-title-row h2 { font-size: 20px; line-height: 1.08; }

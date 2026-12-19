@@ -12,7 +12,6 @@ export default async function IntegrationsPage() {
       <a className="integration-brand" href="/"><span className="brand-mark"><img src="/meus-pilla-logo.png" alt="" /></span><strong>Meus Pilla</strong></a>
       <section className="integration-shell">
         <div className="integration-intro">
-          <p className="section-kicker">CONFIGURAÇÕES</p>
           <h1>Integrações do Meus Pilla</h1>
           <p>Gerencie aqui a conexão do Telegram. Depois de conectar uma conversa privada, você poderá registrar lançamentos automaticamente.</p>
           <div className="message-examples">
@@ -49,7 +48,7 @@ export default async function IntegrationsPage() {
             <a className="secondary-button app-help-link" href="/?tutorial=iphone">Ver tutorial completo do iPhone</a>
           </article>
           <article className="tutorial-access-card">
-            <div><p className="section-kicker">CENTRAL DE AJUDA</p><h2>Tutoriais por funcionalidade</h2><p>Veja instruções detalhadas sobre movimentações, cartões, recorrentes, metas, Telegram e segurança.</p></div>
+            <div><h2>Tutoriais por funcionalidade</h2><p>Veja instruções detalhadas sobre movimentações, cartões, recorrentes, metas, Telegram e segurança.</p></div>
             <a className="primary-button" href="/?tutorial=all">Abrir todos os tutoriais</a>
           </article>
           <SharedProfilesPanel userName={user.displayName} />
