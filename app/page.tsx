@@ -7,6 +7,7 @@ import { GoalLiquid } from "./goal-liquid";
 import { MagneticButton } from "./magnetic-button";
 import { RollingNumber } from "./rolling-number";
 import { SuccessCheck } from "./success-check";
+import { SaveButtonContent, shakeField, wait, type SavePhase } from "./button-feedback";
 
 type TransactionType = "income" | "expense";
 export type AppView = "overview" | "transactions" | "incomes" | "cards" | "recurring" | "ongoing" | "budgets" | "goals";
@@ -783,6 +784,12 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
   const [valuesHidden, setValuesHidden] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
   const [toast, setToast] = useState("");
+  const [transactionSavePhase, setTransactionSavePhase] = useState<SavePhase>("idle");
+  const [transactionFormError, setTransactionFormError] = useState("");
+  const [recurringSavePhase, setRecurringSavePhase] = useState<SavePhase>("idle");
+  const [recurringFormError, setRecurringFormError] = useState("");
+  const [frequentIncomeFormError, setFrequentIncomeFormError] = useState("");
+  const [quickValueFormError, setQuickValueFormError] = useState("");
   const [movementCheck, setMovementCheck] = useState<{ message: string; key: number } | null>(null);
   const displayedSystemCategoryName = (type: "expense" | "income", name: string) => (
     categoryOverrides.find((category) => category.key === `${type}:${name}`)?.name ?? name
@@ -1446,7 +1453,9 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
     setIsModalOpen(true);
   }
 
-  function closeTransactionModal() {
+  function closeTransactionModal(force = false) {
+    if (!force && transactionSavePhase !== "idle") return;
+    setTransactionFormError("");
     setIsModalOpen(false);
     setTransactionTotal("");
     setTransactionInstallments(1);
@@ -1621,11 +1630,31 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
     }).catch(() => undefined);
   }
 
-  function addTransaction(event: FormEvent<HTMLFormElement>) {
+  async function addTransaction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    if (transactionSavePhase !== "idle") return;
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const fail = (field: string, message: string) => {
+      setTransactionFormError(message);
+      shakeField(formElement, field);
+    };
+    if (!String(form.get("description") ?? "").trim()) {
+      fail("description", "Falta a descrição do lançamento pra salvar.");
+      return;
+    }
     const amount = receiptCurrencyValue(String(form.get("amount")));
-    if (!amount || amount <= 0) return;
+    if (!amount || amount <= 0) {
+      fail("amount", "Informe um valor maior que zero pra salvar o lançamento.");
+      return;
+    }
+    const date = String(form.get("date") ?? "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+      fail("date", "Escolha a data do lançamento pra salvar.");
+      return;
+    }
+    setTransactionFormError("");
+    setTransactionSavePhase("saving");
     const installments = transactionType === "expense" ? transactionInstallments : 1;
     const monthlyInterest = installments > 1 ? transactionInterest : 0;
 
@@ -1642,15 +1671,21 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
     };
 
     setTransactions((current) => [newTransaction, ...current]);
-    closeTransactionModal();
+    // O spinner cobre a janela do salvamento automático (debounce de
+    // 450ms do efeito que grava o estado); depois o certinho no botão.
+    await wait(450);
+    setTransactionSavePhase("saved");
+    await wait(650);
     const message = transactionType === "income"
       ? "Receita adicionada ao seu mês."
       : installments > 1
         ? `Despesa parcelada em ${installments} vezes.`
         : "Despesa registrada com sucesso.";
+    setTransactionSavePhase("idle");
+    closeTransactionModal(true);
     setMovementCheck({ message, key: Date.now() });
     setToast(message);
-    event.currentTarget.reset();
+    formElement.reset();
   }
 
   async function deleteTransaction(id: number) {
@@ -1872,11 +1907,28 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
 
   function saveFrequentIncome(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const variable = frequentIncomeValueType === "variable";
     const rawAmount = String(form.get("amount") ?? "").trim();
     const amount = rawAmount ? Number(rawAmount.replace(",", ".")) : 0;
-    if (!Number.isFinite(amount) || amount < 0 || (!variable && amount <= 0)) return;
+    if (!String(form.get("description") ?? "").trim()) {
+      setFrequentIncomeFormError("Falta a descrição da receita pra salvar.");
+      shakeField(formElement, "description");
+      return;
+    }
+    if (!Number.isFinite(amount) || amount < 0 || (!variable && amount <= 0)) {
+      setFrequentIncomeFormError(variable ? "O valor informado não é válido. Confira e tente de novo." : "Informe um valor maior que zero pra salvar a receita.");
+      shakeField(formElement, "amount");
+      return;
+    }
+    const receiveDay = Number(form.get("receiveDay"));
+    if (!Number.isInteger(receiveDay) || receiveDay < 1 || receiveDay > 31) {
+      setFrequentIncomeFormError("Informe o dia do recebimento, entre 1 e 31.");
+      shakeField(formElement, "receiveDay");
+      return;
+    }
+    setFrequentIncomeFormError("");
     const income: FrequentIncome = {
       id: editingFrequentIncome?.id ?? Date.now(),
       description: String(form.get("description")),
@@ -1904,9 +1956,15 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
   function updateVariableIncomeAmount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!variableIncomeToUpdate) return;
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const amount = Number(String(form.get("amount") ?? "").replace(",", "."));
-    if (!Number.isFinite(amount) || amount <= 0) return;
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setQuickValueFormError("Informe um valor maior que zero pra salvar.");
+      shakeField(formElement, "amount");
+      return;
+    }
+    setQuickValueFormError("");
     setFrequentIncomes((current) => current.map((income) => income.id === variableIncomeToUpdate.id ? { ...income, amount } : income));
     setToast(`Valor de ${variableIncomeToUpdate.description} atualizado.`);
     setVariableIncomeToUpdate(null);
@@ -1932,19 +1990,41 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
     setIsRecurringModalOpen(true);
   }
 
-  function closeRecurringModal() {
+  function closeRecurringModal(force = false) {
+    if (!force && recurringSavePhase !== "idle") return;
+    setRecurringFormError("");
     setIsRecurringModalOpen(false);
     setEditingRecurringBill(null);
     setRecurringValueType("fixed");
   }
 
-  function addRecurringBill(event: FormEvent<HTMLFormElement>) {
+  async function addRecurringBill(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    if (recurringSavePhase !== "idle") return;
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const variable = recurringValueType === "variable";
     const rawAmount = String(form.get("amount") ?? "").trim();
     const amount = rawAmount ? Number(rawAmount.replace(",", ".")) : 0;
-    if (!Number.isFinite(amount) || amount < 0 || (!variable && amount <= 0)) return;
+    const fail = (field: string, message: string) => {
+      setRecurringFormError(message);
+      shakeField(formElement, field);
+    };
+    if (!String(form.get("description") ?? "").trim()) {
+      fail("description", "Falta a descrição da conta pra salvar.");
+      return;
+    }
+    if (!Number.isFinite(amount) || amount < 0 || (!variable && amount <= 0)) {
+      fail("amount", variable ? "O valor informado não é válido. Confira e tente de novo." : "Informe um valor maior que zero pra salvar a conta.");
+      return;
+    }
+    const dueDay = Number(form.get("dueDay"));
+    if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31) {
+      fail("dueDay", "Informe o dia do vencimento, entre 1 e 31.");
+      return;
+    }
+    setRecurringFormError("");
+    setRecurringSavePhase("saving");
     const bill: RecurringBill = {
       id: editingRecurringBill?.id ?? Date.now(),
       description: String(form.get("description")),
@@ -1961,8 +2041,15 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
       : [...current, bill]
     ).sort((a, b) => a.dueDay - b.dueDay));
     const wasEditing = Boolean(editingRecurringBill);
-    closeRecurringModal();
-    setToast(wasEditing && variable ? "Valor da conta variável atualizado." : wasEditing ? "Conta recorrente atualizada." : "Conta recorrente cadastrada.");
+    // Spinner na janela do salvamento automático, certinho e fecha.
+    await wait(450);
+    setRecurringSavePhase("saved");
+    await wait(650);
+    setRecurringSavePhase("idle");
+    closeRecurringModal(true);
+    const message = wasEditing && variable ? "Valor da conta variável atualizado." : wasEditing ? "Conta recorrente atualizada." : "Conta recorrente cadastrada.";
+    setMovementCheck({ message, key: Date.now() });
+    setToast(message);
   }
 
   function toggleRecurringBill(id: number) {
@@ -1972,9 +2059,15 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
   function updateVariableBillAmount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!variableBillToUpdate) return;
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const amount = Number(String(form.get("amount") ?? "").replace(",", "."));
-    if (!Number.isFinite(amount) || amount <= 0) return;
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setQuickValueFormError("Informe um valor maior que zero pra salvar.");
+      shakeField(formElement, "amount");
+      return;
+    }
+    setQuickValueFormError("");
     setRecurringBills((current) => current.map((bill) => bill.id === variableBillToUpdate.id ? { ...bill, amount } : bill));
     setToast(`Valor de ${variableBillToUpdate.description} atualizado.`);
     setVariableBillToUpdate(null);
@@ -2715,7 +2808,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
                   </span>
                 </div>
                 <span className="recurring-amount frequent-income-amount"><small>{income.variable ? "VALOR ATUAL" : "MENSAL"}</small><b>{income.variable && income.amount === 0 ? "A informar" : money.format(income.amount)}</b></span>
-                <button className={`status-toggle ${income.active ? "on" : ""}`} type="button" onClick={() => toggleFrequentIncome(income.id)} aria-label={`${income.active ? "Pausar" : "Ativar"} ${income.description}`}><i /></button>
+                <button className={`status-toggle ${income.active ? "on" : ""}`} type="button" role="switch" aria-checked={income.active} onClick={() => toggleFrequentIncome(income.id)} aria-label={`${income.active ? "Pausar" : "Ativar"} ${income.description}`}><i /></button>
               </article>
             ))}
             {!frequentIncomes.length && <button className="frequent-income-empty" type="button" onClick={openNewFrequentIncome}><span><Icon name="CircleDollarSign" size={18} /></span><strong>Cadastre seu salário ou adiantamento</strong><small>A receita ativa entra automaticamente na previsão mensal.</small></button>}
@@ -2743,7 +2836,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
                     </span>
                   </div>
                   <span className="recurring-amount"><small>{bill.variable ? "VALOR ATUAL" : "MENSAL"}</small><b>{bill.variable && bill.amount === 0 ? "A informar" : money.format(bill.amount)}</b></span>
-                  <button className={`status-toggle ${bill.active ? "on" : ""}`} type="button" onClick={() => toggleRecurringBill(bill.id)} aria-label={`${bill.active ? "Pausar" : "Ativar"} ${bill.description}`}><i /></button>
+                  <button className={`status-toggle ${bill.active ? "on" : ""}`} type="button" role="switch" aria-checked={bill.active} onClick={() => toggleRecurringBill(bill.id)} aria-label={`${bill.active ? "Pausar" : "Ativar"} ${bill.description}`}><i /></button>
                 </article>
               );
             })}
@@ -3109,10 +3202,10 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
       )}
 
       {isModalOpen && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={closeTransactionModal}>
+        <div className="modal-backdrop" role="presentation" onMouseDown={() => closeTransactionModal()}>
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onMouseDown={(event) => event.stopPropagation()}>
-            <div className="modal-header"><div><h2 id="modal-title">Adicionar movimentação</h2></div><button type="button" onClick={closeTransactionModal} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
-            <form onSubmit={addTransaction}>
+            <div className="modal-header"><div><h2 id="modal-title">Adicionar movimentação</h2></div><button type="button" onClick={() => closeTransactionModal()} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
+            <form onSubmit={addTransaction} noValidate>
               <div className="type-switch" role="group" aria-label="Tipo de movimentação">
                 <button className={transactionType === "expense" ? "active" : ""} type="button" onClick={() => setTransactionType("expense")}>Despesa</button>
                 <button className={transactionType === "income" ? "active income-active" : ""} type="button" onClick={() => { setTransactionType("income"); setTransactionInstallments(1); setTransactionInterest(0); }}>Receita</button>
@@ -3140,7 +3233,8 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
                 <div><span>Juros totais</span><strong>{money.format(transactionPreview.interestTotal)}</strong></div>
                 <p>As parcelas serão lançadas mensalmente no fluxo de caixa, sem entrar na fatura de cartão.</p>
               </div>}
-              <div className="modal-actions"><button className="cancel-button" type="button" onClick={closeTransactionModal}>Cancelar</button><button className="primary-button" type="submit">Adicionar movimentação</button></div>
+              {transactionFormError && <p className="form-error" role="alert">{transactionFormError}</p>}
+              <div className="modal-actions"><button className="cancel-button" type="button" onClick={() => closeTransactionModal()} disabled={transactionSavePhase !== "idle"}>Cancelar</button><button className={`primary-button ${transactionSavePhase === "saving" ? "is-saving" : transactionSavePhase === "saved" ? "is-saved" : ""}`} type="submit" disabled={transactionSavePhase !== "idle"} aria-live="polite"><SaveButtonContent phase={transactionSavePhase} idle="Adicionar movimentação" /></button></div>
             </form>
           </div>
         </div>
@@ -3263,7 +3357,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <div className="modal-backdrop" role="presentation" onMouseDown={closeFrequentIncomeModal}>
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="frequent-income-modal-title" onMouseDown={(event) => event.stopPropagation()}>
             <div className="modal-header"><div><h2 id="frequent-income-modal-title">{editingFrequentIncome ? "Editar receita frequente" : "Nova receita frequente"}</h2></div><button type="button" onClick={closeFrequentIncomeModal} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
-            <form key={editingFrequentIncome?.id ?? "new-frequent-income"} onSubmit={saveFrequentIncome}>
+            <form key={editingFrequentIncome?.id ?? "new-frequent-income"} onSubmit={saveFrequentIncome} noValidate>
               <div className="type-switch recurring-value-switch" role="group" aria-label="Tipo de valor da receita">
                 <button className={frequentIncomeValueType === "fixed" ? "active income-active" : ""} type="button" onClick={() => setFrequentIncomeValueType("fixed")}><Icon name="LockKeyhole" size={13} /> Valor fixo</button>
                 <button className={frequentIncomeValueType === "variable" ? "active variable-active" : ""} type="button" onClick={() => setFrequentIncomeValueType("variable")}><Icon name="RefreshCw" size={13} /> Valor variável</button>
@@ -3274,6 +3368,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
                 <label className="form-field"><span>Dia do recebimento</span><input name="receiveDay" type="number" min="1" max="31" required defaultValue={editingFrequentIncome?.receiveDay ?? 5} /></label>
               </div>
               <label className="form-field"><span>Tipo de receita</span><select name="category" required defaultValue={editingFrequentIncome?.category ?? "Salário"}>{frequentIncomeCategories.map((category) => <option key={category}>{category}</option>)}</select></label>
+              {frequentIncomeFormError && <p className="form-error" role="alert">{frequentIncomeFormError}</p>}
               <div className="modal-actions"><button className="cancel-button" type="button" onClick={closeFrequentIncomeModal}>Cancelar</button><button className="primary-button" type="submit">{editingFrequentIncome ? "Salvar alterações" : "Cadastrar receita"}</button></div>
             </form>
           </div>
@@ -3295,19 +3390,20 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <div className="modal-backdrop" role="presentation" onMouseDown={() => setVariableIncomeToUpdate(null)}>
           <div className="modal quick-value-modal" role="dialog" aria-modal="true" aria-labelledby="quick-income-value-title" onMouseDown={(event) => event.stopPropagation()}>
             <div className="modal-header"><div><p className="section-kicker">RECEITA VARIÁVEL</p><h2 id="quick-income-value-title">Atualizar valor</h2><span className="quick-value-account">{variableIncomeToUpdate.description}</span></div><button type="button" onClick={() => setVariableIncomeToUpdate(null)} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
-            <form key={variableIncomeToUpdate.id} onSubmit={updateVariableIncomeAmount}>
+            <form key={variableIncomeToUpdate.id} onSubmit={updateVariableIncomeAmount} noValidate>
               <label className="form-field"><span>Novo valor</span><div className="money-input"><b>R$</b><input name="amount" required autoFocus inputMode="decimal" defaultValue={variableIncomeToUpdate.amount > 0 ? variableIncomeToUpdate.amount.toFixed(2).replace(".", ",") : ""} placeholder="0,00" /></div></label>
-              <div className="modal-actions"><button className="cancel-button" type="button" onClick={() => setVariableIncomeToUpdate(null)}>Cancelar</button><button className="primary-button" type="submit">Salvar valor</button></div>
+              {quickValueFormError && <p className="form-error" role="alert">{quickValueFormError}</p>}
+              <div className="modal-actions"><button className="cancel-button" type="button" onClick={() => { setQuickValueFormError(""); setVariableIncomeToUpdate(null); }}>Cancelar</button><button className="primary-button" type="submit">Salvar valor</button></div>
             </form>
           </div>
         </div>
       )}
 
       {isRecurringModalOpen && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={closeRecurringModal}>
+        <div className="modal-backdrop" role="presentation" onMouseDown={() => closeRecurringModal()}>
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="recurring-modal-title" onMouseDown={(event) => event.stopPropagation()}>
-            <div className="modal-header"><div><h2 id="recurring-modal-title">{editingRecurringBill ? "Editar conta recorrente" : "Nova conta recorrente"}</h2></div><button type="button" onClick={closeRecurringModal} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
-            <form key={editingRecurringBill?.id ?? "new-recurring"} onSubmit={addRecurringBill}>
+            <div className="modal-header"><div><h2 id="recurring-modal-title">{editingRecurringBill ? "Editar conta recorrente" : "Nova conta recorrente"}</h2></div><button type="button" onClick={() => closeRecurringModal()} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
+            <form key={editingRecurringBill?.id ?? "new-recurring"} onSubmit={addRecurringBill} noValidate>
               <div className="type-switch recurring-value-switch" role="group" aria-label="Tipo de valor da conta">
                 <button className={recurringValueType === "fixed" ? "active" : ""} type="button" onClick={() => setRecurringValueType("fixed")}><Icon name="LockKeyhole" size={13} /> Valor fixo</button>
                 <button className={recurringValueType === "variable" ? "active variable-active" : ""} type="button" onClick={() => setRecurringValueType("variable")}><Icon name="RefreshCw" size={13} /> Valor variável</button>
@@ -3318,7 +3414,8 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
                 <label className="form-field"><span>Dia do vencimento</span><input name="dueDay" type="number" min="1" max="31" required defaultValue={editingRecurringBill?.dueDay ?? 10} /></label>
               </div>
               <label className="form-field"><span>Categoria</span><select name="category" required defaultValue={editingRecurringBill?.category ?? "Moradia"}>{expenseCategories.map((category) => <option key={category}>{category}</option>)}</select></label>
-              <div className="modal-actions"><button className="cancel-button" type="button" onClick={closeRecurringModal}>Cancelar</button><button className="primary-button" type="submit">{editingRecurringBill ? "Salvar alterações" : "Cadastrar recorrência"}</button></div>
+              {recurringFormError && <p className="form-error" role="alert">{recurringFormError}</p>}
+              <div className="modal-actions"><button className="cancel-button" type="button" onClick={() => closeRecurringModal()} disabled={recurringSavePhase !== "idle"}>Cancelar</button><button className={`primary-button ${recurringSavePhase === "saving" ? "is-saving" : recurringSavePhase === "saved" ? "is-saved" : ""}`} type="submit" disabled={recurringSavePhase !== "idle"} aria-live="polite"><SaveButtonContent phase={recurringSavePhase} idle={editingRecurringBill ? "Salvar alterações" : "Cadastrar recorrência"} /></button></div>
             </form>
           </div>
         </div>
@@ -3342,9 +3439,10 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         <div className="modal-backdrop" role="presentation" onMouseDown={() => setVariableBillToUpdate(null)}>
           <div className="modal quick-value-modal" role="dialog" aria-modal="true" aria-labelledby="quick-value-title" onMouseDown={(event) => event.stopPropagation()}>
             <div className="modal-header"><div><p className="section-kicker">CONTA VARIÁVEL</p><h2 id="quick-value-title">Atualizar valor</h2><span className="quick-value-account">{variableBillToUpdate.description}</span></div><button type="button" onClick={() => setVariableBillToUpdate(null)} aria-label="Fechar"><Icon name="X" size={17} /></button></div>
-            <form key={variableBillToUpdate.id} onSubmit={updateVariableBillAmount}>
+            <form key={variableBillToUpdate.id} onSubmit={updateVariableBillAmount} noValidate>
               <label className="form-field"><span>Novo valor</span><div className="money-input"><b>R$</b><input name="amount" required autoFocus inputMode="decimal" defaultValue={variableBillToUpdate.amount > 0 ? variableBillToUpdate.amount.toFixed(2).replace(".", ",") : ""} placeholder="0,00" /></div></label>
-              <div className="modal-actions"><button className="cancel-button" type="button" onClick={() => setVariableBillToUpdate(null)}>Cancelar</button><button className="primary-button" type="submit">Salvar valor</button></div>
+              {quickValueFormError && <p className="form-error" role="alert">{quickValueFormError}</p>}
+              <div className="modal-actions"><button className="cancel-button" type="button" onClick={() => { setQuickValueFormError(""); setVariableBillToUpdate(null); }}>Cancelar</button><button className="primary-button" type="submit">Salvar valor</button></div>
             </form>
           </div>
         </div>

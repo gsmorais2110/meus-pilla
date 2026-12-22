@@ -217,6 +217,10 @@
 button.primary, form .primary { width: 100%; margin-top: 20px; }
 .primary { background: linear-gradient(135deg, #7566ec, #5949d4); color: #fff; box-shadow: 0 10px 25px rgba(91, 73, 212, .23); }
 .primary:disabled { opacity: .52; cursor: not-allowed; box-shadow: none; }
+/* Spinner + trava + certinho: salvando/salvo não apagam o botão.
+   Tremor e spinner param com prefers-reduced-motion (bloco global). */
+.primary.saving:disabled { opacity: 1; cursor: wait; }
+.primary.saved:disabled { opacity: 1; cursor: default; background: linear-gradient(135deg, #2e9e5b, #24906e); box-shadow: 0 10px 25px rgba(36, 144, 110, .23); }
 .chatgptButton { border: 1px solid #dfe2e8; background: #fff; color: #1d2639; }
 .chatgptButton:hover { border-color: #aaa2e8; background: #faf9ff; }
 .openAiMark { font-size: 19px; line-height: 1; }

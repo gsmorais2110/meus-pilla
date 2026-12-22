@@ -1,9 +1,10 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Icon } from "../icons";
+import { SaveButtonContent, shakeElement, shakeField, wait, type SavePhase } from "../button-feedback";
 import styles from "./login.module.css";
 
 type Mode = "login" | "register" | "recover";
@@ -21,6 +22,8 @@ export function LoginClient() {
   const [selectedMode, setSelectedMode] = useState<Mode | null>(null);
   const mode = selectedMode ?? routeMode;
   const [submitting, setSubmitting] = useState(false);
+  const [savePhase, setSavePhase] = useState<SavePhase>("idle");
+  const authCardRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [password, setPassword] = useState("");
@@ -50,7 +53,9 @@ export function LoginClient() {
 
   async function submitLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
+    setSavePhase("saving");
     setError("");
     const form = new FormData(event.currentTarget);
     try {
@@ -61,21 +66,29 @@ export function LoginClient() {
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "Não foi possível entrar.");
+      setSavePhase("saved");
+      await wait(650);
       window.location.assign(safeReturnTo());
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível entrar.");
+      shakeElement(authCardRef.current);
+      setSavePhase("idle");
       setSubmitting(false);
     }
   }
 
   async function submitProtectedPassword(event: FormEvent<HTMLFormElement>, action: "register" | "recover") {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    if (submitting) return;
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     if (form.get("password") !== form.get("confirmation")) {
-      setError("As senhas não coincidem.");
+      setError("As senhas não coincidem. Confira a confirmação e tente de novo.");
+      shakeField(formElement, "confirmation");
       return;
     }
     setSubmitting(true);
+    setSavePhase("saving");
     setError("");
     setMessage("");
     try {
@@ -92,12 +105,17 @@ export function LoginClient() {
       });
       const result = await response.json() as { error?: string; message?: string; recoveryCode?: string };
       if (!response.ok) throw new Error(result.error || "Não foi possível salvar sua senha.");
+      setSavePhase("saved");
+      await wait(650);
       setMessage(result.message || "Acesso criado. Guarde seu código de recuperação.");
       setRecoveryCode(result.recoveryCode || "");
       setPassword("");
+      setSavePhase("idle");
       setSubmitting(false);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível salvar sua senha.");
+      shakeElement(authCardRef.current);
+      setSavePhase("idle");
       setSubmitting(false);
     }
   }
@@ -119,7 +137,7 @@ export function LoginClient() {
       </section>
 
       <section className={styles.authArea}>
-        <div className={styles.authCard}>
+        <div className={styles.authCard} ref={authCardRef}>
           <div className={styles.mobileBrand}><img src="/meus-pilla-logo.png" alt="" /><strong>Meus Pilla</strong></div>
           <div className={styles.tabs} role="tablist" aria-label="Formas de acesso">
             <button className={mode === "login" ? styles.activeTab : ""} type="button" onClick={() => changeMode("login")}>Entrar</button>
@@ -145,7 +163,7 @@ export function LoginClient() {
               <form onSubmit={submitLogin}>
                 <label><span>E-mail</span><input name="email" type="email" required autoComplete="email" placeholder="voce@exemplo.com" /></label>
                 <label><span>Senha</span><div className={styles.passwordInput}><input name="password" type={showPassword ? "text" : "password"} required autoComplete="current-password" maxLength={128} placeholder="Sua senha" /><button type="button" onClick={() => setShowPassword((current) => !current)}>{showPassword ? "Ocultar" : "Mostrar"}</button></div></label>
-                <button className={styles.primary} type="submit" disabled={submitting}>{submitting ? "Entrando..." : "Entrar com senha"}</button>
+                <button className={`${styles.primary} ${savePhase === "saving" ? styles.saving : savePhase === "saved" ? styles.saved : ""}`} type="submit" disabled={submitting} aria-live="polite"><SaveButtonContent phase={savePhase} idle="Entrar com senha" saving="Entrando…" saved="✓ Entrou" /></button>
               </form>
               <div className={styles.divider}><span>ou</span></div>
               <a className={styles.chatgptButton} href={chatGPTUrl}><span className={styles.openAiMark}>◉</span>Continuar com ChatGPT</a>
@@ -168,7 +186,7 @@ export function LoginClient() {
                   <label><span>{mode === "register" ? "Crie uma senha" : "Nova senha"}</span><div className={styles.passwordInput}><input name="password" value={password} onChange={(event) => setPassword(event.target.value)} type={showPassword ? "text" : "password"} required autoComplete="new-password" maxLength={128} /><button type="button" onClick={() => setShowPassword((current) => !current)}>{showPassword ? "Ocultar" : "Mostrar"}</button></div></label>
                   <div className={styles.passwordChecks}>{passwordChecks.map((check) => <span className={check.ok ? styles.checkOk : ""} key={check.label}><Icon name={check.ok ? "Check" : "Info"} size={11} />{check.label}</span>)}</div>
                   <label><span>Confirme a senha</span><input name="confirmation" type={showPassword ? "text" : "password"} required autoComplete="new-password" maxLength={128} /></label>
-                  <button className={styles.primary} type="submit" disabled={submitting || passwordChecks.some((check) => !check.ok)}>{submitting ? "Protegendo..." : mode === "register" ? "Criar acesso seguro" : "Atualizar senha"}</button>
+                  <button className={`${styles.primary} ${savePhase === "saving" ? styles.saving : savePhase === "saved" ? styles.saved : ""}`} type="submit" disabled={submitting || passwordChecks.some((check) => !check.ok)} aria-live="polite"><SaveButtonContent phase={savePhase} idle={mode === "register" ? "Criar acesso seguro" : "Atualizar senha"} saving="Protegendo…" saved="✓ Salvo" /></button>
                 </form>
             </>
           )}

@@ -436,7 +436,7 @@ img[src="/meus-pilla-logo.png"] { object-fit: contain !important; object-positio
 .frequent-income-empty strong { align-self: end; font-size: 10px; }
 .frequent-income-empty small { align-self: start; margin-top: 3px; color: #7b8a85; font-size: 8px; }
 .status-toggle { width: 30px; height: 17px; padding: 2px; border: 0; border-radius: 20px; background: #d7dbd7; cursor: pointer; }
-.status-toggle i { display: block; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(28,54,47,.18); transition: transform .18s; }
+.status-toggle i { display: block; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(28,54,47,.18); transition: transform .45s cubic-bezier(.34,1.8,.4,1); }
 .status-toggle.on { background: #6c5ce7; }
 .status-toggle.on i { transform: translateX(13px); }
 
@@ -1265,3 +1265,52 @@ img[src="/meus-pilla-logo.png"] { object-fit: contain !important; object-positio
 }
 @keyframes success-check-draw { from { stroke-dashoffset: 63; } }
 @keyframes success-check-draw-mark { from { stroke-dashoffset: 15; } }
+
+/* Botões úteis (esboço aprovado): spinner + trava + certinho ao salvar,
+   tremor com causa no erro, "Copiado" e interruptor elástico (acima).
+   prefers-reduced-motion: o bloco global lá em cima desliga animação e
+   transição, então nada treme nem passa do ponto e o spinner fica parado;
+   o texto do botão e a causa do erro seguem visíveis. */
+
+/* Spinner dentro do botão (salvar lançamento/conta, login) */
+.button-spinner {
+  width: 15px; height: 15px; flex: 0 0 auto; border-radius: 50%;
+  border: 2.5px solid rgba(255,255,255,.35); border-top-color: #fff;
+  animation: button-spin .7s linear infinite;
+}
+@keyframes button-spin { to { transform: rotate(360deg); } }
+
+/* Salvando/salvo não apagam o botão: a trava é o disabled, não a opacidade */
+.primary-button.is-saving:disabled { opacity: 1; cursor: wait; }
+.primary-button.is-saved:disabled {
+  opacity: 1; cursor: default;
+  background: linear-gradient(135deg, #2e9e5b, #24906e);
+  box-shadow: 0 10px 24px rgba(36,144,110,.24);
+}
+
+/* Erro de formulário: campo marcado, tremor curto e causa em texto */
+.field-shake { animation: field-shake .38s ease; }
+@keyframes field-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+.field-invalid input, .field-invalid select, .field-invalid .money-input {
+  border-color: #d9534f;
+  box-shadow: 0 0 0 3px rgba(217,83,79,.12);
+}
+.field-invalid .money-input input { border: 0; box-shadow: none; }
+.form-error {
+  margin: 12px 0 0; padding: 10px 12px; border-radius: 10px;
+  background: #fff0ee; color: #a9453f; font-size: 10px; line-height: 1.5;
+}
+
+/* Copiar código: retorno no próprio botão */
+.cancel-button.is-copied {
+  border-color: #9fd8bc; background: #e9f7f1; color: #1f7a55; font-weight: 700;
+}
+
+/* Interruptor: fundo acompanha a bolinha elástica */
+.status-toggle { transition: background .2s ease; }

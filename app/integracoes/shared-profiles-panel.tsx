@@ -24,6 +24,7 @@ export function SharedProfilesPanel({ userName }: { userName: string }) {
   const [inviteExpiresAt, setInviteExpiresAt] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   async function refresh() {
     const response = await fetch("/api/profiles", { cache: "no-store" });
@@ -89,8 +90,16 @@ export function SharedProfilesPanel({ userName }: { userName: string }) {
   }
 
   async function copyInvite() {
-    await navigator.clipboard.writeText(inviteCode).catch(() => undefined);
+    try {
+      await navigator.clipboard.writeText(inviteCode);
+    } catch {
+      setCopied(false);
+      setMessage("Não consegui copiar aqui. Copie o código na mão, tocando e segurando nele.");
+      return;
+    }
+    setCopied(true);
     setMessage("Código copiado.");
+    window.setTimeout(() => setCopied(false), 2000);
   }
 
   return (
@@ -128,10 +137,10 @@ export function SharedProfilesPanel({ userName }: { userName: string }) {
                 <div className="profile-invite">
                   <small>CONVITE DE USO ÚNICO</small><strong>{inviteCode}</strong>
                   <span>Válido até {new Date(inviteExpiresAt).toLocaleString("pt-BR", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}</span>
-                  <button className="cancel-button" type="button" onClick={copyInvite}>Copiar código</button>
+                  <button className={`cancel-button ${copied ? "is-copied" : ""}`} type="button" onClick={copyInvite} aria-live="polite">{copied ? "✓ Copiado" : "Copiar código"}</button>
                 </div>
               ) : <button className="primary-button profiles-main-action" type="button" disabled={busy} onClick={() => runAction({ action: "generate_invite" })}>{busy ? "Gerando…" : "Convidar outro perfil"}</button>}
-              {inviteCode && <button className="profiles-text-button" type="button" disabled={busy} onClick={() => runAction({ action: "generate_invite" })}>Gerar outro código</button>}
+              {inviteCode && <button className="profiles-text-button" type="button" disabled={busy} onClick={() => { setCopied(false); runAction({ action: "generate_invite" }); }}>Gerar outro código</button>}
             </>
           ) : <button className="cancel-button profiles-main-action" type="button" disabled={busy} onClick={leaveGroup}>Sair do grupo</button>}
         </div>
