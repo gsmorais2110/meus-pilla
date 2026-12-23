@@ -105,3 +105,22 @@ actions tied to the current ChatGPT user. Leave public content anonymous.
 2. Copie `.openai/hosting.json.example` para `.openai/hosting.json` e
    informe o `project_id` do seu projeto. O arquivo real fica fora do Git.
 3. Rode `npm install` e `npm run dev`.
+
+## Segurança (antes de publicar)
+
+- **Cadastro de senha exige e-mail confirmado:** a conta por senha só é
+  criada para o mesmo e-mail confirmado no login da plataforma (ChatGPT).
+  Contas já existentes continuam entrando normalmente.
+- **`TRUST_PLATFORM_IDENTITY_HEADERS=true`** só pode ser definido se o app
+  for acessível exclusivamente pela plataforma (OpenAI Sites), que
+  sobrescreve os cabeçalhos `oai-authenticated-*`. Se o Worker também
+  responder direto (outro domínio/`workers.dev`), não defina: sem a
+  variável, vale só a sessão própria por senha e o cadastro fica bloqueado.
+- **`ADMIN_EMAILS`** lista quem pode reconfigurar o bot global do Telegram.
+  Sem a variável, ninguém reconfigura; gerar código de vínculo continua
+  funcionando para todos.
+- **Painel compartilhado:** quem entra por convite começa como somente
+  leitura. O responsável libera a edição em Integrações. Membros antigos
+  mantêm a permissão que já tinham.
+- **Código de vínculo do Telegram:** válido por 10 minutos, com no máximo
+  5 tentativas erradas por conversa a cada 15 minutos.

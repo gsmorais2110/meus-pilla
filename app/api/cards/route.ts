@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "../../chatgpt-auth";
-import { getFinanceScope } from "../../../lib/finance-scope";
+import { canWriteFinance, getFinanceScope } from "../../../lib/finance-scope";
+import { sameOrigin } from "../../../lib/auth-security";
 
 type CardBindings = { DB: D1Database };
 
@@ -24,7 +25,9 @@ const cardThemes = new Set([
 export async function PUT(request: Request) {
   const user = await getChatGPTUser();
   if (!user) return Response.json({ error: "Sign in required" }, { status: 401 });
+  if (!sameOrigin(request)) return Response.json({ error: "Invalid origin" }, { status: 403 });
   const scope = await getFinanceScope(database(), user.email);
+  if (!canWriteFinance(scope)) return Response.json({ error: "Read-only member" }, { status: 403 });
 
   const payload = await request.json() as { cards?: CardInput[] };
   const cards = (payload.cards ?? []).slice(0, 20).flatMap((card) => {

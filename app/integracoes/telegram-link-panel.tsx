@@ -78,7 +78,7 @@ export function TelegramLinkPanel({ userName }: { userName: string }) {
           {botLink ? (
             <>
               <a className="primary-button integration-button" href={botLink} target="_blank" rel="noreferrer">Abrir bot no Telegram</a>
-              <div className="link-code"><small>OU ENVIE MANUALMENTE</small><strong>VINCULAR {status.linkCode}</strong><span>Válido por 30 minutos</span></div>
+              <div className="link-code"><small>OU ENVIE MANUALMENTE</small><strong>VINCULAR {status.linkCode}</strong><span>Válido por 10 minutos</span></div>
               <button className="cancel-button" type="button" onClick={generateCode} disabled={generating}>{generating ? "Gerando…" : "Gerar novo código"}</button>
             </>
           ) : <button className="primary-button integration-button" type="button" onClick={generateCode} disabled={generating}>{generating ? "Gerando…" : "Gerar código de conexão"}</button>}

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "../../../chatgpt-auth";
-import { getFinanceScope } from "../../../../lib/finance-scope";
+import { canWriteFinance, getFinanceScope } from "../../../../lib/finance-scope";
+import { sameOrigin } from "../../../../lib/auth-security";
 
 type TelegramBindings = { DB: D1Database; RECEIPTS?: R2Bucket };
 
@@ -31,7 +32,9 @@ export async function GET() {
 export async function POST(request: Request) {
   const user = await getChatGPTUser();
   if (!user) return Response.json({ error: "Sign in required" }, { status: 401 });
+  if (!sameOrigin(request)) return Response.json({ error: "Invalid origin" }, { status: 403 });
   const scope = await getFinanceScope(database(), user.email);
+  if (!canWriteFinance(scope)) return Response.json({ error: "Read-only member" }, { status: 403 });
   const payload = await request.json() as { ids?: number[] };
   const ids = [...new Set((payload.ids ?? []).filter((id) => Number.isInteger(id) && id > 0))].slice(0, 50);
   if (!ids.length) return Response.json({ imported: 0 });
@@ -45,7 +48,9 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const user = await getChatGPTUser();
   if (!user) return Response.json({ error: "Sign in required" }, { status: 401 });
+  if (!sameOrigin(request)) return Response.json({ error: "Invalid origin" }, { status: 403 });
   const scope = await getFinanceScope(database(), user.email);
+  if (!canWriteFinance(scope)) return Response.json({ error: "Read-only member" }, { status: 403 });
   const payload = await request.json() as { id?: number };
   const id = Number(payload.id);
   if (!Number.isInteger(id) || id <= 0) return Response.json({ error: "Invalid entry" }, { status: 400 });

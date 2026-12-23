@@ -1,7 +1,14 @@
 import { env } from "cloudflare:workers";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { readCookie, SESSION_COOKIE, sha256Hex } from "../lib/auth-security";
+import {
+  isValidEmail,
+  normalizeEmail,
+  platformHeadersTrusted,
+  readCookie,
+  SESSION_COOKIE,
+  sha256Hex,
+} from "../lib/auth-security";
 
 export type ChatGPTUser = {
   displayName: string;
@@ -20,9 +27,16 @@ const SIGN_OUT_PATH = "/signout-with-chatgpt";
 const CALLBACK_PATH = "/callback";
 
 export async function getPlatformUser(): Promise<ChatGPTUser | null> {
+  // The oai-authenticated-* headers carry no signature. They are only safe
+  // when the platform dispatch is the sole entry point and overwrites any
+  // client-supplied copy, so trust is opt-in via
+  // TRUST_PLATFORM_IDENTITY_HEADERS=true in the deployment secrets.
+  // Without it, identity comes only from the app's own password session.
+  const bindings = env as unknown as { TRUST_PLATFORM_IDENTITY_HEADERS?: string };
+  if (!platformHeadersTrusted(bindings.TRUST_PLATFORM_IDENTITY_HEADERS)) return null;
   const requestHeaders = await headers();
-  const email = requestHeaders.get(USER_EMAIL_HEADER);
-  if (!email) return null;
+  const email = normalizeEmail(requestHeaders.get(USER_EMAIL_HEADER));
+  if (!isValidEmail(email)) return null;
 
   const encodedFullName = requestHeaders.get(USER_FULL_NAME_HEADER);
   const fullName =
@@ -33,7 +47,7 @@ export async function getPlatformUser(): Promise<ChatGPTUser | null> {
 
   return {
     displayName: fullName ?? email,
-    email: email.toLocaleLowerCase("en-US"),
+    email,
     fullName,
     authMethod: "chatgpt",
   };

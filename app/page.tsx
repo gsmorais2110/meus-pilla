@@ -767,6 +767,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
   const [purchaseRecurring, setPurchaseRecurring] = useState(false);
   const [receiptNames, setReceiptNames] = useState<Record<number, string>>({});
   const [backendStatus, setBackendStatus] = useState<BackendStatus>("loading");
+  const [canWrite, setCanWrite] = useState(true);
   const [userDisplayName, setUserDisplayName] = useState("Usuário");
   const [telegramImports, setTelegramImports] = useState(0);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -875,12 +876,13 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         return;
       }
       if (!stateResponse.ok) throw new Error("Unable to refresh secure state");
-      const payload = await stateResponse.json() as { state: FinanceStatePayload; user?: { displayName?: string } };
+      const payload = await stateResponse.json() as { state: FinanceStatePayload; user?: { displayName?: string }; canWrite?: boolean };
       if (JSON.stringify(payload.state) !== JSON.stringify(financeStateRef.current)) {
         applyingRemoteStateRef.current = true;
         applyFinanceState(payload.state);
       }
       if (payload.user?.displayName) setUserDisplayName(payload.user.displayName);
+      if (typeof payload.canWrite === "boolean") setCanWrite(payload.canWrite);
       if (receiptsResponse.ok) {
         const receiptsPayload = await receiptsResponse.json() as { receipts?: Array<{ clientId: string; name: string }> };
         setReceiptNames(Object.fromEntries((receiptsPayload.receipts ?? []).map((receipt) => [Number(receipt.clientId), receipt.name])));
@@ -921,6 +923,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         const payload = await response.json() as {
           state: FinanceStatePayload;
           user?: { displayName?: string };
+          canWrite?: boolean;
           resetPerformed?: boolean;
         };
         if (cancelled) return;
@@ -936,8 +939,10 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
         ["meus-pilla-transactions", "meus-pilla-goal", "meus-pilla-goal-box", "meus-pilla-cards", "meus-pilla-card-purchases", "meus-pilla-recurring-bills", "meus-pilla-read-notifications"]
           .forEach((key) => window.localStorage.removeItem(key));
         window.indexedDB?.deleteDatabase("meus-pilla-receipts");
+        setCanWrite(payload.canWrite !== false);
         setBackendStatus("ready");
         setReady(true);
+        if (payload.canWrite === false) setToast("Você está como somente leitura neste painel compartilhado.");
         setLastSyncedAt(new Date());
         if (payload.resetPerformed) setToast("Ambiente seguro criado. Seus dados financeiros começaram do zero.");
       } catch {
@@ -964,16 +969,16 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
   }, [ready, backendStatus]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !canWrite) return;
     fetch("/api/cards", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ cards: cards.map(({ id, name, holderName, last4, color }) => ({ id, name, holderName, last4, color })) }),
     }).catch(() => undefined);
-  }, [cards, ready]);
+  }, [cards, ready, canWrite]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !canWrite) return;
     async function syncTelegram() {
       if (telegramSyncingRef.current) return;
       telegramSyncingRef.current = true;
@@ -1044,10 +1049,10 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
     const interval = window.setInterval(syncWhenVisible, 30_000);
     window.addEventListener("focus", syncWhenVisible);
     return () => { window.clearInterval(interval); window.removeEventListener("focus", syncWhenVisible); };
-  }, [cards, ready, expenseCategories]);
+  }, [cards, ready, canWrite, expenseCategories]);
 
   useEffect(() => {
-    if (!ready || backendStatus !== "ready") return;
+    if (!ready || backendStatus !== "ready" || !canWrite) return;
     if (applyingRemoteStateRef.current) {
       applyingRemoteStateRef.current = false;
       pendingLocalChangesRef.current = false;
@@ -1084,7 +1089,7 @@ export function FinanceDashboard({ initialView = "overview" }: { initialView?: A
     };
     const timer = window.setTimeout(() => save(), 450);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [transactions, goalBox, cards, cardPurchases, frequentIncomes, recurringBills, ongoingCommitments, budgets, categoryOverrides, customCategories, readNotificationIds, tutorialCompleted, ready, backendStatus]);
+  }, [transactions, goalBox, cards, cardPurchases, frequentIncomes, recurringBills, ongoingCommitments, budgets, categoryOverrides, customCategories, readNotificationIds, tutorialCompleted, ready, backendStatus, canWrite]);
 
   useEffect(() => {
     setValuesHidden(window.localStorage.getItem("meus-pilla-hide-values") === "true");

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Icon } from "../icons";
@@ -29,6 +29,7 @@ export function LoginClient() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [recoveryCode, setRecoveryCode] = useState("");
+  const [verifiedEmail, setVerifiedEmail] = useState("");
 
   const passwordChecks = useMemo(() => [
     { label: "12 caracteres", ok: password.length >= 12 },
@@ -38,6 +39,19 @@ export function LoginClient() {
   ], [password]);
 
   const chatGPTUrl = `/signin-with-chatgpt?return_to=${encodeURIComponent(safeReturnTo())}`;
+  const chatGPTRegisterUrl = `/signin-with-chatgpt?return_to=${encodeURIComponent("/entrar?mode=cadastro")}`;
+
+  useEffect(() => {
+    if (mode !== "register") return;
+    let cancelled = false;
+    fetch("/api/auth/status", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((payload: { platformVerification?: { email?: string } | null } | null) => {
+        if (!cancelled) setVerifiedEmail(payload?.platformVerification?.email || "");
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [mode]);
 
   function changeMode(nextMode: Mode) {
     setSelectedMode(nextMode);
@@ -176,11 +190,19 @@ export function LoginClient() {
               <header>
                 <span className={styles.cardIcon}><Icon name={mode === "register" ? "ShieldCheck" : "RefreshCw"} size={21} /></span>
                 <h2>{mode === "register" ? "Crie seu acesso por senha" : "Recupere sua senha"}</h2>
-                <p>{mode === "register" ? "Crie uma conta independente. O ChatGPT não é necessário." : "Use seu código de recuperação e defina uma nova senha."}</p>
+                <p>{mode === "register" ? "Primeiro confirme que o e-mail é seu com o ChatGPT. Depois crie a senha para o mesmo e-mail." : "Use seu código de recuperação e defina uma nova senha."}</p>
               </header>
 
+                {mode === "register" && (verifiedEmail ? (
+                  <div className={styles.success}><Icon name="Check" size={16} />E-mail confirmado: {verifiedEmail}. Crie a senha para ele.</div>
+                ) : (
+                  <>
+                    <a className={styles.chatgptButton} href={chatGPTRegisterUrl}><span className={styles.openAiMark}>◉</span>Confirmar e-mail com ChatGPT</a>
+                    <div className={styles.divider}><span>depois</span></div>
+                  </>
+                ))}
                 <form onSubmit={(event) => submitProtectedPassword(event, mode)}>
-                  <label><span>E-mail</span><input name="email" type="email" required autoComplete="email" placeholder="voce@exemplo.com" /></label>
+                  <label><span>E-mail</span><input key={verifiedEmail || "email"} name="email" type="email" required autoComplete="email" placeholder="voce@exemplo.com" defaultValue={mode === "register" ? verifiedEmail : undefined} /></label>
                   {mode === "register" && <label><span>Seu nome</span><input name="displayName" required maxLength={100} autoComplete="name" /></label>}
                   {mode === "recover" && <label><span>Código de recuperação</span><input name="recoveryCode" required autoComplete="off" placeholder="XXXX-XXXX-XXXX-XXXX" /></label>}
                   <label><span>{mode === "register" ? "Crie uma senha" : "Nova senha"}</span><div className={styles.passwordInput}><input name="password" value={password} onChange={(event) => setPassword(event.target.value)} type={showPassword ? "text" : "password"} required autoComplete="new-password" maxLength={128} /><button type="button" onClick={() => setShowPassword((current) => !current)}>{showPassword ? "Ocultar" : "Mostrar"}</button></div></label>

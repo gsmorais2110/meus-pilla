@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "../../../chatgpt-auth";
-import { getFinanceScope } from "../../../../lib/finance-scope";
+import { canWriteFinance, getFinanceScope } from "../../../../lib/finance-scope";
 
 type FinanceBindings = {
   DB: D1Database;
@@ -342,37 +342,28 @@ export async function GET() {
   ).bind(scope.financeEmail).first<{ payload: string }>();
 
   let state: ReturnType<typeof sanitizeState> = sanitizeState(emptyState);
-  let resetPerformed = false;
   if (existing) {
     try {
       state = sanitizeState(JSON.parse(existing.payload));
     } catch {
       state = emptyState;
     }
-  } else {
-    resetPerformed = true;
-    const telegramReceipts = await database.prepare(
-      "SELECT receipt_key AS objectKey FROM telegram_entries WHERE user_email = ? AND receipt_key IS NOT NULL",
-    ).bind(scope.financeEmail).all<{ objectKey: string }>();
-    const privateReceipts = await database.prepare(
-      "SELECT object_key AS objectKey FROM user_receipts WHERE user_email = ?",
-    ).bind(scope.financeEmail).all<{ objectKey: string }>();
-    await database.batch([
-      database.prepare("INSERT INTO finance_states (user_email, payload) VALUES (?, ?)").bind(scope.financeEmail, JSON.stringify(emptyState)),
-      database.prepare("DELETE FROM user_cards WHERE user_email = ?").bind(scope.financeEmail),
-      database.prepare("DELETE FROM telegram_entries WHERE user_email = ?").bind(scope.financeEmail),
-      database.prepare("DELETE FROM telegram_purchase_flows WHERE user_email = ?").bind(scope.financeEmail),
-      database.prepare("DELETE FROM whatsapp_entries WHERE user_email = ?").bind(scope.financeEmail),
-      database.prepare("DELETE FROM whatsapp_links WHERE user_email = ?").bind(user.email),
-      database.prepare("DELETE FROM user_receipts WHERE user_email = ?").bind(scope.financeEmail),
-    ]);
-    const keys = [...telegramReceipts.results, ...privateReceipts.results].map((item) => item.objectKey);
-    if (bindings().RECEIPTS && keys.length) {
-      await Promise.allSettled(keys.map((key) => bindings().RECEIPTS?.delete(key)));
-    }
+  } else if (canWriteFinance(scope)) {
+    // First access only creates the empty state. It must never delete
+    // cards, entries, links or receipts that may already exist for this
+    // e-mail (e.g. created via Telegram before the first panel load).
+    await database.prepare(
+      "INSERT INTO finance_states (user_email, payload) VALUES (?, ?) ON CONFLICT(user_email) DO NOTHING",
+    ).bind(scope.financeEmail, JSON.stringify(emptyState)).run();
   }
 
-  return noStore({ state, user: { displayName: user.displayName }, resetPerformed });
+  return noStore({
+    state,
+    user: { displayName: user.displayName },
+    role: scope.role,
+    canWrite: canWriteFinance(scope),
+    resetPerformed: false,
+  });
 }
 
 export async function PUT(request: Request) {
@@ -380,6 +371,7 @@ export async function PUT(request: Request) {
   if (!user) return noStore({ error: "Sign in required" }, { status: 401 });
   if (!sameOrigin(request)) return noStore({ error: "Invalid origin" }, { status: 403 });
   const scope = await getFinanceScope(bindings().DB, user.email);
+  if (!canWriteFinance(scope)) return noStore({ error: "Você está como somente leitura neste painel compartilhado." }, { status: 403 });
   const declaredLength = Number(request.headers.get("content-length") ?? 0);
   if (declaredLength > 1_000_000) return noStore({ error: "Payload too large" }, { status: 413 });
 

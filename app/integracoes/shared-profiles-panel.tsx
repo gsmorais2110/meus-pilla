@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useState } from "react";
 type GroupMember = {
   id: number;
   displayName: string;
-  role: "owner" | "member";
+  role: "owner" | "member" | "viewer";
   isCurrentUser: boolean;
   telegramLinked: boolean;
   telegramUsername: string | null;
@@ -14,7 +14,7 @@ type GroupMember = {
 type GroupStatus = {
   id: string;
   name: string;
-  role: "owner" | "member";
+  role: "owner" | "member" | "viewer";
   members: GroupMember[];
 };
 
@@ -75,7 +75,14 @@ export function SharedProfilesPanel({ userName }: { userName: string }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     if (await runAction({ action: "join_group", code: String(form.get("code")) })) {
-      setMessage("Perfil integrado. O painel agora mostra as finanças compartilhadas.");
+      setMessage("Perfil integrado como somente leitura. O responsável pode liberar a edição em Integrações.");
+    }
+  }
+
+  async function toggleMemberWrite(member: GroupMember) {
+    const role = member.role === "viewer" ? "member" : "viewer";
+    if (await runAction({ action: "set_member_role", memberId: member.id, role })) {
+      setMessage(role === "member" ? `${member.displayName} agora pode editar o painel.` : `${member.displayName} agora está como somente leitura.`);
     }
   }
 
@@ -121,12 +128,13 @@ export function SharedProfilesPanel({ userName }: { userName: string }) {
         </div>
       ) : (
         <div className="profiles-active">
-          <div className="profiles-heading"><div><h2>{group.name}</h2><p>{group.members.length} perfil{group.members.length !== 1 ? "is" : ""} compartilhando o painel</p></div><span>{group.role === "owner" ? "Responsável" : "Membro"}</span></div>
+          <div className="profiles-heading"><div><h2>{group.name}</h2><p>{group.members.length} perfil{group.members.length !== 1 ? "is" : ""} compartilhando o painel</p></div><span>{group.role === "owner" ? "Responsável" : group.role === "member" ? "Pode editar" : "Somente leitura"}</span></div>
           <div className="profiles-list">
             {group.members.map((member) => (
               <div className="profile-member" key={member.id}>
                 <span>{member.displayName.slice(0, 1).toUpperCase()}</span>
-                <div><strong>{member.displayName}{member.isCurrentUser ? " · você" : ""}</strong><small>{member.telegramLinked ? member.telegramUsername ? `Telegram @${member.telegramUsername}` : "Telegram conectado" : "Telegram não conectado"}</small></div>
+                <div><strong>{member.displayName}{member.isCurrentUser ? " · você" : ""}</strong><small>{member.role === "owner" ? "Responsável" : member.role === "member" ? "Pode editar" : "Somente leitura"} · {member.telegramLinked ? member.telegramUsername ? `Telegram @${member.telegramUsername}` : "Telegram conectado" : "Telegram não conectado"}</small></div>
+                {group.role === "owner" && member.role !== "owner" && <button type="button" onClick={() => toggleMemberWrite(member)} disabled={busy}>{member.role === "viewer" ? "Permitir edição" : "Somente leitura"}</button>}
                 {group.role === "owner" && member.role !== "owner" && <button type="button" onClick={() => removeMember(member)} disabled={busy}>Remover</button>}
               </div>
             ))}

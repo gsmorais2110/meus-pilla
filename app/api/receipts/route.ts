@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "../../chatgpt-auth";
-import { getFinanceScope } from "../../../lib/finance-scope";
+import { canWriteFinance, getFinanceScope } from "../../../lib/finance-scope";
 
 type ReceiptBindings = {
   DB: D1Database;
@@ -73,6 +73,7 @@ export async function POST(request: Request) {
   if (!user) return json({ error: "Sign in required" }, { status: 401 });
   if (!sameOrigin(request)) return json({ error: "Invalid origin" }, { status: 403 });
   const scope = await getFinanceScope(bindings().DB, user.email);
+  if (!canWriteFinance(scope)) return json({ error: "Read-only member" }, { status: 403 });
   if (!bindings().RECEIPTS) return json({ error: "Receipt storage unavailable" }, { status: 503 });
   const declaredLength = Number(request.headers.get("content-length") ?? 0);
   if (declaredLength > 9 * 1024 * 1024) return json({ error: "File too large" }, { status: 413 });
@@ -111,6 +112,7 @@ export async function DELETE(request: Request) {
   if (!user) return json({ error: "Sign in required" }, { status: 401 });
   if (!sameOrigin(request)) return json({ error: "Invalid origin" }, { status: 403 });
   const scope = await getFinanceScope(bindings().DB, user.email);
+  if (!canWriteFinance(scope)) return json({ error: "Read-only member" }, { status: 403 });
   const payload = await request.json().catch(() => null) as { id?: number } | null;
   const id = clientId(payload?.id === undefined ? null : String(payload.id));
   if (!id) return json({ error: "Invalid receipt" }, { status: 400 });

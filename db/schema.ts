@@ -154,7 +154,7 @@ export const financeGroupMembers = sqliteTable("finance_group_members", {
   groupId: text("group_id").notNull(),
   userEmail: text("user_email").notNull(),
   displayName: text("display_name").notNull(),
-  role: text("role", { enum: ["owner", "member"] }).notNull().default("member"),
+  role: text("role", { enum: ["owner", "member", "viewer"] }).notNull().default("member"),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
   uniqueIndex("finance_group_members_user_unique").on(table.userEmail),

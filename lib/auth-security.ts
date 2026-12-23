@@ -11,6 +11,30 @@ export function normalizeEmail(value: unknown) {
   return typeof value === "string" ? value.trim().toLocaleLowerCase("en-US").slice(0, 254) : "";
 }
 
+export function isValidEmail(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+// Platform identity headers (oai-authenticated-*) are only trustworthy when
+// the app is reachable exclusively through the platform dispatch, which
+// overwrites any client-supplied copy. That deployment fact cannot be
+// detected from inside the app, so it must be opted into explicitly.
+export function platformHeadersTrusted(value: unknown) {
+  return typeof value === "string" && value.trim().toLocaleLowerCase("en-US") === "true";
+}
+
+// Comma-separated allowlist of administrator e-mails (ADMIN_EMAILS).
+// Empty or unset means nobody is an administrator.
+export function isAdminEmail(email: string, adminEmails: unknown) {
+  if (typeof adminEmails !== "string") return false;
+  const normalized = normalizeEmail(email);
+  if (!normalized) return false;
+  return adminEmails
+    .split(",")
+    .map((candidate) => normalizeEmail(candidate))
+    .includes(normalized);
+}
+
 export function normalizeDisplayName(value: unknown, fallback: string) {
   if (typeof value !== "string") return fallback;
   return value.trim().replace(/\s+/g, " ").slice(0, 100) || fallback;

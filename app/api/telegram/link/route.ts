@@ -1,11 +1,13 @@
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "../../../chatgpt-auth";
+import { isAdminEmail, sameOrigin } from "../../../../lib/auth-security";
 
 type TelegramBindings = {
   DB: D1Database;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_BOT_USERNAME?: string;
   TELEGRAM_WEBHOOK_SECRET?: string;
+  ADMIN_EMAILS?: string;
 };
 
 function bindings() {
@@ -73,18 +75,32 @@ export async function GET() {
 export async function POST(request: Request) {
   const email = await requireApiUser();
   if (!email) return Response.json({ error: "Sign in required" }, { status: 401 });
+  if (!sameOrigin(request)) return Response.json({ error: "Invalid origin" }, { status: 403 });
   if (!bindings().TELEGRAM_BOT_TOKEN || !bindings().TELEGRAM_WEBHOOK_SECRET || !botUsername()) {
     return Response.json({ error: "Telegram bot is not configured" }, { status: 503 });
   }
-  try {
-    await configureTelegramBot(request.url);
-  } catch {
-    return Response.json({ error: "Não foi possível ativar o bot do Telegram. Tente novamente." }, { status: 502 });
+  // The bot is global: reconfiguring its webhook, name and commands is an
+  // administrator action (ADMIN_EMAILS). Regular users only generate their
+  // own link code against the already-configured bot.
+  if (isAdminEmail(email, bindings().ADMIN_EMAILS)) {
+    try {
+      await configureTelegramBot(request.url);
+    } catch {
+      return Response.json({ error: "Não foi possível ativar o bot do Telegram. Tente novamente." }, { status: 502 });
+    }
   }
-  const random = new Uint32Array(1);
-  crypto.getRandomValues(random);
-  const code = String(100000 + (random[0] % 900000));
-  const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  let code = "";
+  for (let attempt = 0; attempt < 10 && !code; attempt += 1) {
+    const random = new Uint32Array(1);
+    crypto.getRandomValues(random);
+    const candidate = String(100000 + (random[0] % 900000));
+    const clash = await bindings().DB.prepare(
+      "SELECT user_email AS userEmail FROM telegram_links WHERE link_code = ? AND expires_at > ? AND user_email != ? LIMIT 1",
+    ).bind(candidate, new Date().toISOString(), email).first<{ userEmail: string }>();
+    if (!clash) code = candidate;
+  }
+  if (!code) return Response.json({ error: "Não foi possível gerar o código. Tente novamente." }, { status: 503 });
   await bindings().DB.prepare(
     `INSERT INTO telegram_links (user_email, link_code, expires_at)
      VALUES (?, ?, ?)
@@ -93,9 +109,10 @@ export async function POST(request: Request) {
   return Response.json({ code, expiresAt, botUsername: botUsername() });
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
   const email = await requireApiUser();
   if (!email) return Response.json({ error: "Sign in required" }, { status: 401 });
+  if (!sameOrigin(request)) return Response.json({ error: "Invalid origin" }, { status: 403 });
   await bindings().DB.prepare(
     "UPDATE telegram_links SET chat_id = NULL, telegram_username = NULL, link_code = NULL, expires_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE user_email = ?",
   ).bind(email).run();

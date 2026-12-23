@@ -49,7 +49,7 @@ async function currentMembership(userEmail: string) {
     `SELECT m.id AS memberId, m.group_id AS groupId, m.role, g.name, g.owner_email AS ownerEmail
      FROM finance_group_members m INNER JOIN finance_groups g ON g.id = m.group_id
      WHERE m.user_email = ? LIMIT 1`,
-  ).bind(userEmail).first<{ memberId: number; groupId: string; role: "owner" | "member"; name: string; ownerEmail: string }>();
+  ).bind(userEmail).first<{ memberId: number; groupId: string; role: "owner" | "member" | "viewer"; name: string; ownerEmail: string }>();
 }
 
 export async function GET() {
@@ -67,7 +67,7 @@ export async function GET() {
   ).bind(user.email, membership.groupId).all<{
     id: number;
     displayName: string;
-    role: "owner" | "member";
+    role: "owner" | "member" | "viewer";
     isCurrentUser: number;
     telegramUsername: string | null;
     telegramChatId: string | null;
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
   const user = await getChatGPTUser();
   if (!user) return Response.json({ error: "Sign in required" }, { status: 401 });
   if (!sameOrigin(request)) return Response.json({ error: "Invalid origin" }, { status: 403 });
-  const payload = await request.json().catch(() => null) as { action?: string; name?: string; code?: string; memberId?: number } | null;
+  const payload = await request.json().catch(() => null) as { action?: string; name?: string; code?: string; memberId?: number; role?: string } | null;
   const action = payload?.action;
   const membership = await currentMembership(user.email);
 
@@ -127,7 +127,7 @@ export async function POST(request: Request) {
     if (!group) return Response.json({ error: "Invite expired or invalid" }, { status: 404 });
     await database().batch([
       database().prepare(
-        "INSERT INTO finance_group_members (group_id, user_email, display_name, role) VALUES (?, ?, ?, 'member')",
+        "INSERT INTO finance_group_members (group_id, user_email, display_name, role) VALUES (?, ?, ?, 'viewer')",
       ).bind(group.id, user.email, user.displayName.slice(0, 120)),
       database().prepare(
         "UPDATE finance_groups SET invite_hash = NULL, invite_expires_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
@@ -147,14 +147,27 @@ export async function POST(request: Request) {
       return Response.json({ error: "Invalid member" }, { status: 400 });
     }
     await database().prepare(
-      "DELETE FROM finance_group_members WHERE id = ? AND group_id = ? AND role = 'member'",
+      "DELETE FROM finance_group_members WHERE id = ? AND group_id = ? AND role IN ('member', 'viewer')",
     ).bind(memberId, membership.groupId).run();
     return Response.json({ removed: true });
   }
 
+  if (action === "set_member_role") {
+    if (!membership || membership.role !== "owner") return Response.json({ error: "Owner required" }, { status: 403 });
+    const memberId = Number(payload?.memberId);
+    const role = payload?.role;
+    if (!Number.isInteger(memberId) || memberId <= 0 || memberId === membership.memberId || (role !== "member" && role !== "viewer")) {
+      return Response.json({ error: "Invalid member" }, { status: 400 });
+    }
+    await database().prepare(
+      "UPDATE finance_group_members SET role = ? WHERE id = ? AND group_id = ? AND role IN ('member', 'viewer')",
+    ).bind(role, memberId, membership.groupId).run();
+    return Response.json({ updated: true, role });
+  }
+
   if (action === "leave_group") {
-    if (!membership || membership.role !== "member") return Response.json({ error: "Members only" }, { status: 403 });
-    await database().prepare("DELETE FROM finance_group_members WHERE id = ? AND role = 'member'").bind(membership.memberId).run();
+    if (!membership || membership.role === "owner") return Response.json({ error: "Members only" }, { status: 403 });
+    await database().prepare("DELETE FROM finance_group_members WHERE id = ? AND role IN ('member', 'viewer')").bind(membership.memberId).run();
     return Response.json({ left: true });
   }
 

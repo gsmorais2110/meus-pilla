@@ -65,7 +65,6 @@ export async function POST(request: Request) {
         password_hash = ?,
         password_salt = ?,
         password_iterations = ?,
-        verification_method = 'recovery_code',
         recovery_code_hash = ?,
         failed_attempts = 0,
         locked_until = NULL,

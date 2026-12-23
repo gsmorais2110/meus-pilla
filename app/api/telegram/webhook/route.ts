@@ -87,6 +87,49 @@ function normalize(value: string) {
   return value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
 }
 
+const LINK_CODE_MAX_FAILURES = 5;
+const LINK_CODE_WINDOW_SECONDS = 15 * 60;
+
+async function linkAttemptKeyHash(chatId: string) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`telegram-link:${chatId}`));
+  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+// The 6-digit link code is short, so guessing must be throttled per chat:
+// after a few failures the chat is refused for the rest of the window,
+// even if it later sends the right code.
+async function linkAttemptsBlocked(database: D1Database, chatId: string) {
+  const keyHash = await linkAttemptKeyHash(chatId);
+  const now = Math.floor(Date.now() / 1000);
+  const existing = await database.prepare(
+    "SELECT window_started_at AS windowStartedAt, attempts FROM auth_rate_limits WHERE key_hash = ? LIMIT 1",
+  ).bind(keyHash).first<{ windowStartedAt: number; attempts: number }>();
+  return Boolean(existing && existing.windowStartedAt > now - LINK_CODE_WINDOW_SECONDS && existing.attempts >= LINK_CODE_MAX_FAILURES);
+}
+
+async function recordFailedLinkAttempt(database: D1Database, chatId: string) {
+  const keyHash = await linkAttemptKeyHash(chatId);
+  const now = Math.floor(Date.now() / 1000);
+  const existing = await database.prepare(
+    "SELECT window_started_at AS windowStartedAt FROM auth_rate_limits WHERE key_hash = ? LIMIT 1",
+  ).bind(keyHash).first<{ windowStartedAt: number }>();
+  if (!existing || existing.windowStartedAt <= now - LINK_CODE_WINDOW_SECONDS) {
+    await database.prepare(
+      `INSERT INTO auth_rate_limits (key_hash, window_started_at, attempts, updated_at)
+       VALUES (?, ?, 1, CURRENT_TIMESTAMP)
+       ON CONFLICT(key_hash) DO UPDATE SET window_started_at = excluded.window_started_at, attempts = 1, updated_at = CURRENT_TIMESTAMP`,
+    ).bind(keyHash, now).run();
+    return;
+  }
+  await database.prepare(
+    "UPDATE auth_rate_limits SET attempts = attempts + 1, updated_at = CURRENT_TIMESTAMP WHERE key_hash = ?",
+  ).bind(keyHash).run();
+}
+
+async function clearLinkAttempts(database: D1Database, chatId: string) {
+  await database.prepare("DELETE FROM auth_rate_limits WHERE key_hash = ?").bind(await linkAttemptKeyHash(chatId)).run();
+}
+
 async function claimTelegramUpdate(database: D1Database, chatId: string, updateId: number | undefined) {
   if (!Number.isSafeInteger(updateId)) return true;
   const result = await database.prepare(
@@ -375,13 +418,19 @@ export async function POST(request: Request) {
   const linkMatch = body.match(/^(?:vincular\s+|\/start(?:@\w+)?\s+)(\d{6})$/i);
 
   if (linkMatch) {
+    if (await linkAttemptsBlocked(database, chatId)) {
+      await sendCard(chatId, "⚠️ Muitas tentativas", ["Aguarde 15 minutos, gere um novo código no Meus Pilla e tente de novo."]);
+      return Response.json({ received: true });
+    }
     const link = await database.prepare(
       "SELECT user_email AS userEmail FROM telegram_links WHERE link_code = ? AND expires_at > ? LIMIT 1",
     ).bind(linkMatch[1], now).first<{ userEmail: string }>();
     if (!link) {
+      await recordFailedLinkAttempt(database, chatId);
       await sendCard(chatId, "⚠️ Código inválido", ["Este código expirou ou não é válido.", "Gere um novo código no Meus Pilla."]);
       return Response.json({ received: true });
     }
+    await clearLinkAttempts(database, chatId);
     await database.batch([
       database.prepare("UPDATE telegram_links SET chat_id = NULL, telegram_username = NULL, updated_at = CURRENT_TIMESTAMP WHERE chat_id = ? AND user_email != ?").bind(chatId, link.userEmail),
       database.prepare("UPDATE telegram_links SET chat_id = ?, telegram_username = ?, link_code = NULL, expires_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE user_email = ?").bind(chatId, telegramUsername, link.userEmail),
@@ -404,15 +453,21 @@ export async function POST(request: Request) {
   const link = await database.prepare(
     `SELECT COALESCE(g.owner_email, tl.user_email) AS userEmail,
       tl.user_email AS sourceUserEmail,
+      m.role AS role,
       COALESCE(NULLIF(tl.telegram_username, ''), m.display_name, 'Telegram') AS sourceName
      FROM telegram_links tl
      LEFT JOIN finance_group_members m ON m.user_email = tl.user_email
      LEFT JOIN finance_groups g ON g.id = m.group_id
      WHERE tl.chat_id = ? LIMIT 1`,
-  ).bind(chatId).first<{ userEmail: string; sourceUserEmail: string; sourceName: string }>();
+  ).bind(chatId).first<{ userEmail: string; sourceUserEmail: string; sourceName: string; role: string | null }>();
   if (!link) {
     await callbackCleanup;
     await sendCard(chatId, "🔗 Conversa não vinculada", ["Gere o código em Integrações no Meus Pilla e envie-o aqui."]);
+    return Response.json({ received: true });
+  }
+  if (link.role === "viewer") {
+    await callbackCleanup;
+    await sendCard(chatId, "👀 Somente leitura", ["Você participa do painel compartilhado como somente leitura.", "Peça ao responsável para liberar a edição em Integrações."]);
     return Response.json({ received: true });
   }
 
